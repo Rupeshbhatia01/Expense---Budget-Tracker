@@ -48,7 +48,7 @@ export const BUDGET_THRESHOLDS = {
 };
 
 /** @type {number} */
-export const DEFAULT_MONTHLY_BUDGET = 2000;
+export const DEFAULT_MONTHLY_BUDGET = 0;
 
 /** @type {number} */
 export const HYDRATION_DELAY_MS = 300;
