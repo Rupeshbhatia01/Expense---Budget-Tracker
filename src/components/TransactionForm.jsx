@@ -130,37 +130,63 @@ export function TransactionForm({
     }
   };
 
+  const isIncome = type === 'income';
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {/* Transaction Type Toggle */}
+      {/* Animated Sliding Segmented Tabs: Expense / Income */}
       <div>
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#4A6154] dark:text-[#8DA897]">
           Transaction Type
         </span>
-        <div className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-lg border border-zinc-200/80 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
+        <div
+          role="tablist"
+          aria-label="Transaction type"
+          className="relative mt-1.5 grid grid-cols-2 rounded-xl border border-[#DCE7DC] bg-[#F4F7F4] p-1 dark:border-[#243B2D] dark:bg-[#0F1913]"
+        >
+          {/* Sliding active pill */}
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out dark:bg-[#183323] dark:ring-[#2E6B50]/60 ${
+              isIncome ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
+            }`}
+          />
+
           <button
             type="button"
+            role="tab"
+            aria-selected={!isIncome}
             onClick={() => handleTypeChange('expense')}
-            className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition ${
-              type === 'expense'
-                ? 'bg-white text-rose-600 shadow-sm dark:bg-[#18181B] dark:text-rose-400'
-                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors duration-200 ${
+              !isIncome
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-[#5C7365] hover:text-[#14261C] dark:text-[#7D9687] dark:hover:text-[#ECF3EE]'
             }`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+            <span
+              className={`h-1.5 w-1.5 rounded-full bg-rose-500 transition-transform duration-300 ${
+                !isIncome ? 'scale-125 animate-pulse' : 'scale-90 opacity-60'
+              }`}
+            />
             <span>Expense</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={isIncome}
             onClick={() => handleTypeChange('income')}
-            className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition ${
-              type === 'income'
-                ? 'bg-white text-emerald-600 shadow-sm dark:bg-[#18181B] dark:text-emerald-400'
-                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
+            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors duration-200 ${
+              isIncome
+                ? 'text-[#1B4332] dark:text-[#9EE870]'
+                : 'text-[#5C7365] hover:text-[#14261C] dark:text-[#7D9687] dark:hover:text-[#ECF3EE]'
             }`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span
+              className={`h-1.5 w-1.5 rounded-full bg-[#1B4332] transition-transform duration-300 dark:bg-[#9EE870] ${
+                isIncome ? 'scale-125 animate-pulse' : 'scale-90 opacity-60'
+              }`}
+            />
             <span>Income</span>
           </button>
         </div>
@@ -170,7 +196,7 @@ export function TransactionForm({
       <div>
         <label
           htmlFor={`${idPrefix}-title`}
-          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+          className="block text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]"
         >
           Title
         </label>
@@ -181,11 +207,11 @@ export function TransactionForm({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={
-            type === 'income'
+            isIncome
               ? 'e.g., Monthly Salary or Client Project'
               : 'e.g., 20L Water Can or Groceries'
           }
-          className="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+          className="mt-1 w-full rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/70 px-3 py-2 text-sm text-[#14261C] placeholder:text-[#7D9687] transition-all duration-200 hover:border-[#B9DFB0] focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#243B2D] dark:bg-[#0F1913] dark:text-[#ECF3EE] dark:placeholder:text-[#5C7365] dark:hover:border-[#2E6B50] dark:focus:border-[#9EE870] dark:focus:ring-[#9EE870]/20"
         />
       </div>
 
@@ -194,7 +220,7 @@ export function TransactionForm({
         <div>
           <label
             htmlFor={`${idPrefix}-amount`}
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="block text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]"
           >
             Amount (INR)
           </label>
@@ -206,14 +232,14 @@ export function TransactionForm({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 tabular-nums placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+            className="mt-1 w-full rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/70 px-3 py-2 text-sm text-[#14261C] tabular-nums placeholder:text-[#7D9687] transition-all duration-200 hover:border-[#B9DFB0] focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#243B2D] dark:bg-[#0F1913] dark:text-[#ECF3EE] dark:placeholder:text-[#5C7365] dark:hover:border-[#2E6B50] dark:focus:border-[#9EE870] dark:focus:ring-[#9EE870]/20"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${idPrefix}-date`}
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="block text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]"
           >
             Date
           </label>
@@ -222,7 +248,7 @@ export function TransactionForm({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 tabular-nums transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+            className="mt-1 w-full rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/70 px-3 py-2 text-sm text-[#14261C] tabular-nums transition-all duration-200 hover:border-[#B9DFB0] focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#243B2D] dark:bg-[#0F1913] dark:text-[#ECF3EE] dark:hover:border-[#2E6B50] dark:focus:border-[#9EE870] dark:focus:ring-[#9EE870]/20"
           />
         </div>
       </div>
@@ -232,7 +258,7 @@ export function TransactionForm({
         <div className="flex items-center justify-between">
           <label
             htmlFor={`${idPrefix}-category`}
-            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+            className="block text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]"
           >
             Category
           </label>
@@ -241,7 +267,7 @@ export function TransactionForm({
             <button
               type="button"
               onClick={handleSwitchToPresets}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1B4332] transition hover:opacity-80 dark:text-[#9EE870]"
             >
               <ListFilter className="h-3 w-3" />
               <span>Choose from list</span>
@@ -250,7 +276,7 @@ export function TransactionForm({
             <button
               type="button"
               onClick={() => handleDropdownChange(CUSTOM_OPTION_VALUE)}
-              className="text-[11px] font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+              className="text-[11px] font-semibold text-[#1B4332] transition hover:opacity-80 dark:text-[#9EE870]"
             >
               + Type custom
             </button>
@@ -264,19 +290,19 @@ export function TransactionForm({
             value={customCategory}
             onChange={(e) => setCustomCategory(e.target.value)}
             placeholder={
-              type === 'income'
+              isIncome
                 ? 'Type custom income category (e.g., Rental, Dividends)'
                 : 'Type custom expense category (e.g., Pet Care, Gym)'
             }
             autoFocus
-            className="mt-1 w-full rounded-lg border border-emerald-500/60 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-emerald-500/50 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
+            className="animate-card-enter mt-1 w-full rounded-xl border border-[#1B4332]/50 bg-[#EAF5E6]/50 px-3 py-2 text-sm text-[#14261C] placeholder:text-[#5C7365] transition-all duration-200 focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#9EE870]/50 dark:bg-[#172B1F] dark:text-[#ECF3EE] dark:placeholder:text-[#7D9687] dark:focus:border-[#9EE870]"
           />
         ) : (
           <select
             id={`${idPrefix}-category`}
             value={selectedCategory}
             onChange={(e) => handleDropdownChange(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+            className="mt-1 w-full rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/70 px-3 py-2 text-sm text-[#14261C] transition-all duration-200 hover:border-[#B9DFB0] focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#243B2D] dark:bg-[#0F1913] dark:text-[#ECF3EE] dark:hover:border-[#2E6B50] dark:focus:border-[#9EE870]"
           >
             {activePresets.map((cat) => (
               <option key={cat} value={cat}>
@@ -291,7 +317,7 @@ export function TransactionForm({
       {error && (
         <p
           role="alert"
-          className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-300"
+          className="animate-card-enter rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-300"
         >
           {error}
         </p>
@@ -300,7 +326,7 @@ export function TransactionForm({
       <div className="flex items-center gap-2 pt-1">
         <button
           type="submit"
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#143326] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:bg-[#9EE870] dark:text-[#0B120E] dark:hover:bg-[#89DB56]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>{submitLabel}</span>
@@ -310,7 +336,7 @@ export function TransactionForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="rounded-xl border border-[#DCE7DC] bg-[#F4F7F4] px-3.5 py-2.5 text-sm font-medium text-[#4A6154] transition hover:bg-[#E6EFE6] active:scale-[0.98] dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9AB5A4]"
           >
             Cancel
           </button>
