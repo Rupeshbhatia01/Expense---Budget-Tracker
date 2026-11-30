@@ -269,4 +269,56 @@ export function TransactionForm({
             setCategory(e.target.value);
             clearFieldError('category');
           }}
-          aria-
+          aria-invalid={Boolean(errors.category)}
+          aria-describedby={
+            errors.category ? `${idPrefix}-category-error` : undefined
+          }
+          className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+        >
+          {availableCategories.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
+        {errors.category && (
+          <p
+            id={`${idPrefix}-category-error`}
+            role="alert"
+            className="mt-1 text-xs text-rose-600 dark:text-rose-400"
+          >
+            {errors.category}
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center justify-end gap-2 pt-1.5">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#121215] sm:w-auto sm:flex-1"
+        >
+          {isEditMode ? (
+            <>
+              <Check className="h-4 w-4" aria-hidden="true" />
+              <span>Save Changes</span>
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Add Entry</span>
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
