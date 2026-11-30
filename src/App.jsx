@@ -51,15 +51,15 @@ function DailyCashflowBars({ transactions }) {
   );
 
   return (
-    <div className="mb-4 rounded-lg border border-zinc-200/70 bg-zinc-50/70 p-3.5 dark:border-zinc-800/80 dark:bg-zinc-900/50">
-      <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+    <div className="mb-4 rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/90 p-3.5 dark:border-[#1E2E24] dark:bg-[#0F1913]">
+      <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-[#4A6154] dark:text-[#8DA897]">
         <span>Recent Daily Cashflow</span>
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Income
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#7ED957]" /> Income
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-rose-500" /> Expense
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#1B4332] dark:bg-[#387D5E]" /> Expense
           </span>
         </div>
       </div>
@@ -78,17 +78,17 @@ function DailyCashflowBars({ transactions }) {
                 {day.income > 0 && (
                   <div
                     style={{ height: `${Math.max(incH, 10)}%` }}
-                    className="w-2 rounded-t bg-emerald-500/90 transition-all group-hover:bg-emerald-400"
+                    className="w-2.5 rounded-t bg-[#9EE870] transition-all group-hover:bg-[#82DB4D]"
                   />
                 )}
                 {day.expense > 0 && (
                   <div
                     style={{ height: `${Math.max(expH, 10)}%` }}
-                    className="w-2 rounded-t bg-rose-500/90 transition-all group-hover:bg-rose-400"
+                    className="w-2.5 rounded-t bg-[#1B4332] transition-all group-hover:bg-[#275E47] dark:bg-[#2D6A4F]"
                   />
                 )}
               </div>
-              <span className="text-[10px] text-zinc-400 tabular-nums">
+              <span className="text-[10px] text-[#5C7365] tabular-nums dark:text-[#7D9687]">
                 {day.date.slice(5)}
               </span>
             </div>
@@ -193,7 +193,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 transition-colors dark:bg-[#09090B] dark:text-zinc-100">
+    <div className="min-h-screen bg-[#F4F7F4] text-[#14261C] transition-colors dark:bg-[#0B120E] dark:text-[#ECF3EE]">
       <Header
         user={user}
         onSignOut={() => {
@@ -226,7 +226,7 @@ export function App() {
               className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
                 importStatus.type === 'error'
                   ? 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-200'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900/80 dark:bg-emerald-950/50 dark:text-emerald-200'
+                  : 'border-[#B9DFB0] bg-[#EAF5E6] text-[#1B4332] dark:border-[#244230] dark:bg-[#15281D] dark:text-[#B9F29B]'
               }`}
             >
               <div className="flex items-start gap-2.5">
@@ -237,7 +237,7 @@ export function App() {
                   />
                 ) : (
                   <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4332] dark:text-[#9EE870]"
                     aria-hidden="true"
                   />
                 )}
@@ -247,7 +247,7 @@ export function App() {
                 type="button"
                 onClick={() => setImportStatus(null)}
                 aria-label="Dismiss import notification"
-                className="rounded-md p-1 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-white/10"
+                className="rounded-md p-1 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:hover:bg-white/10"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -279,9 +279,9 @@ export function App() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section
               aria-label="Add transaction"
-              className="rounded-xl border border-zinc-200/90 bg-white p-5 shadow-sm dark:border-zinc-800/90 dark:bg-[#121215] lg:col-span-4 lg:self-start"
+              className="rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm dark:border-[#1E2E24] dark:bg-[#121C16] lg:col-span-4 lg:self-start"
             >
-              <h2 className="mb-4 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              <h2 className="mb-4 text-base font-semibold text-[#14261C] dark:text-[#ECF3EE]">
                 Add Transaction
               </h2>
               <TransactionForm
@@ -293,13 +293,13 @@ export function App() {
 
             <section
               aria-label="Transaction history"
-              className="rounded-xl border border-zinc-200/90 bg-white p-5 shadow-sm dark:border-zinc-800/90 dark:bg-[#121215] lg:col-span-8"
+              className="rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm dark:border-[#1E2E24] dark:bg-[#121C16] lg:col-span-8"
             >
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                <h2 className="text-base font-semibold text-[#14261C] dark:text-[#ECF3EE]">
                   Transactions
                 </h2>
-                <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600 tabular-nums dark:bg-zinc-900 dark:text-zinc-400">
+                <span className="rounded-full border border-[#D4E6D1] bg-[#EAF5E6] px-2.5 py-0.5 text-xs font-medium text-[#1B4332] tabular-nums dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9EE870]">
                   {filteredTransactions.length} of {transactions.length} shown
                 </span>
               </div>
