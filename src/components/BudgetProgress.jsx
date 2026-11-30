@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Pencil, Check, X } from 'lucide-react';
+import { Pencil, Check, X, RotateCcw } from 'lucide-react';
 import { formatCurrency } from '../utils/finance.js';
 
 const STATUS_META = {
@@ -68,11 +68,17 @@ export function BudgetProgress({
   const handleSave = (e) => {
     e.preventDefault();
     const parsed = Number(draftBudget);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('Please enter a valid monthly budget greater than ₹0.');
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      setError('Please enter a valid monthly budget (₹0 or greater).');
       return;
     }
     onUpdateBudget(parsed);
+    setIsEditing(false);
+    setError('');
+  };
+
+  const handleResetBudget = () => {
+    onUpdateBudget(0);
     setIsEditing(false);
     setError('');
   };
@@ -108,14 +114,28 @@ export function BudgetProgress({
         </div>
 
         {!isEditing ? (
-          <button
-            type="button"
-            onClick={handleStartEdit}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
-          >
-            <Pencil className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-            <span>{monthlyBudget > 0 ? 'Edit Limit' : 'Set Budget'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {monthlyBudget > 0 && (
+              <button
+                type="button"
+                onClick={handleResetBudget}
+                title="Reset monthly budget to ₹0.00"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-rose-900/70 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleStartEdit}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800"
+            >
+              <Pencil className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <span>{monthlyBudget > 0 ? 'Edit Limit' : 'Set Budget'}</span>
+            </button>
+          </div>
         ) : (
           <form onSubmit={handleSave} className="flex flex-wrap items-center gap-2">
             <label htmlFor="monthly-budget-input" className="sr-only">
@@ -125,7 +145,7 @@ export function BudgetProgress({
               id="monthly-budget-input"
               type="number"
               step="0.01"
-              min="1"
+              min="0"
               autoFocus
               value={draftBudget}
               onChange={(e) => setDraftBudget(e.target.value)}
@@ -159,7 +179,6 @@ export function BudgetProgress({
         </p>
       )}
 
-      {/* Progress Bar */}
       <div
         role="progressbar"
         aria-valuenow={Math.round(clampedWidth)}
