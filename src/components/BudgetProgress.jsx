@@ -6,25 +6,28 @@ const STATUS_META = {
   not_set: {
     label: 'Not Set',
     badgeClass:
-      'border-[#D4E6D1] bg-[#F4F7F4] text-[#4A6154] dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9AB5A4]',
-    barClass: 'bg-[#9BB5A5]',
+      'border-slate-300/60 bg-white/60 text-slate-600 dark:border-slate-700/70 dark:bg-slate-800/60 dark:text-slate-300',
+    useCustomBar: false,
+    barClass: 'bg-slate-400/70',
   },
   safe: {
     label: 'On Track',
-    badgeClass:
-      'border-[#B9DFB0] bg-[#EAF5E6] text-[#1B4332] dark:border-[#2B543B] dark:bg-[#183323] dark:text-[#9EE870]',
-    barClass: 'bg-[#1B4332] dark:bg-[#9EE870]',
+    badgeClass: 'accent-pill border border-white/40 dark:border-white/10',
+    useCustomBar: true,
+    barClass: '',
   },
   warning: {
     label: 'Near Limit',
     badgeClass:
-      'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+      'border-amber-500/25 bg-amber-500/15 text-amber-800 dark:text-amber-300',
+    useCustomBar: false,
     barClass: 'bg-amber-500',
   },
   exceeded: {
     label: 'Limit Reached',
     badgeClass:
-      'border-rose-500/25 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+      'border-rose-500/25 bg-rose-500/15 text-rose-700 dark:text-rose-300',
+    useCustomBar: false,
     barClass: 'bg-rose-500',
   },
 };
@@ -86,12 +89,12 @@ export function BudgetProgress({
   return (
     <section
       aria-label="Monthly budget progress"
-      className="animate-card-enter animate-card-delay-1 rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B9DFB0] hover:shadow-md dark:border-[#1E2E24] dark:bg-[#121C16] dark:hover:border-[#2E6B50]"
+      className="glass-panel animate-card-enter animate-card-delay-1 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-0.5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-semibold text-[#14261C] dark:text-[#ECF3EE]">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Monthly Budget
             </h2>
             <span
@@ -101,12 +104,12 @@ export function BudgetProgress({
             </span>
           </div>
 
-          <p className="mt-1 text-xs text-[#4A6154] dark:text-[#8DA897]">
-            <span className="font-semibold text-[#14261C] tabular-nums dark:text-[#ECF3EE]">
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+            <span className="font-semibold text-slate-900 tabular-nums dark:text-slate-100">
               {formatCurrency(totalExpenses)}
             </span>{' '}
             spent of{' '}
-            <span className="font-semibold text-[#14261C] tabular-nums dark:text-[#ECF3EE]">
+            <span className="font-semibold text-slate-900 tabular-nums dark:text-slate-100">
               {formatCurrency(monthlyBudget)}
             </span>{' '}
             ({budgetPercentage.toFixed(1)}%)
@@ -120,7 +123,7 @@ export function BudgetProgress({
                 type="button"
                 onClick={handleResetBudget}
                 title="Reset monthly budget to ₹0.00"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] px-3 py-1.5 text-xs font-medium text-[#4A6154] transition-all duration-200 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9AB5A4] dark:hover:border-rose-900/70 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 transition-all duration-200 hover:border-rose-300 hover:bg-rose-500/10 hover:text-rose-600 active:scale-[0.98] dark:text-slate-300 dark:hover:text-rose-400"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Reset</span>
@@ -130,7 +133,7 @@ export function BudgetProgress({
             <button
               type="button"
               onClick={handleStartEdit}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B4332] bg-[#1B4332] px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#143326] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:border-[#9EE870] dark:bg-[#9EE870] dark:text-[#0B120E] dark:hover:bg-[#89DB56]"
+              className="accent-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{monthlyBudget > 0 ? 'Edit Limit' : 'Set Budget'}</span>
@@ -153,12 +156,12 @@ export function BudgetProgress({
               value={draftBudget}
               onChange={(e) => setDraftBudget(e.target.value)}
               placeholder="e.g. 5000"
-              className="w-32 rounded-lg border border-[#B9DFB0] bg-[#F4F7F4] px-2.5 py-1.5 text-xs font-medium text-[#14261C] tabular-nums transition focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/30 dark:border-[#2B543B] dark:bg-[#0F1913] dark:text-[#ECF3EE]"
+              className="glass-panel w-32 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-900 tabular-nums focus:outline-none dark:text-slate-100"
             />
             <button
               type="submit"
               aria-label="Save monthly budget"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1B4332] px-2.5 py-1.5 text-xs font-semibold text-white transition active:scale-[0.98] hover:bg-[#143326] dark:bg-[#9EE870] dark:text-[#0B120E] dark:hover:bg-[#89DB56]"
+              className="accent-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white transition active:scale-[0.98]"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Save</span>
@@ -167,7 +170,7 @@ export function BudgetProgress({
               type="button"
               onClick={handleCancel}
               aria-label="Cancel editing monthly budget"
-              className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] px-2.5 py-1.5 text-xs font-medium text-[#4A6154] transition active:scale-[0.98] hover:bg-[#E6EFE6] dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9AB5A4]"
+              className="glass-panel inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-600 transition active:scale-[0.98] dark:text-slate-300"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Cancel</span>
@@ -191,21 +194,23 @@ export function BudgetProgress({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label="Monthly budget usage"
-        className="mt-3.5 h-3 w-full overflow-hidden rounded-full bg-[#EAF5E6] dark:bg-[#172B1F]"
+        className="mt-3.5 h-3 w-full overflow-hidden rounded-full bg-white/60 p-0.5 ring-1 ring-inset ring-black/5 dark:bg-slate-900/70 dark:ring-white/10"
       >
         <div
           style={{ width: `${clampedWidth}%` }}
-          className={`h-full rounded-full transition-all duration-500 ease-out ${meta.barClass}`}
+          className={`h-full rounded-full transition-all duration-500 ease-out ${
+            meta.useCustomBar ? 'accent-bar' : meta.barClass
+          }`}
         />
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-xs text-[#4A6154] dark:text-[#8DA897]">
+      <div className="mt-2 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
         <span>
           {monthlyBudget <= 0 ? (
             'Click "Set Budget" to define your monthly spending limit'
           ) : remainingBudget >= 0 ? (
             <>
-              <strong className="font-semibold text-[#1B4332] tabular-nums dark:text-[#9EE870]">
+              <strong className="accent-text font-semibold tabular-nums">
                 {formatCurrency(remainingBudget)}
               </strong>{' '}
               remaining
@@ -220,17 +225,15 @@ export function BudgetProgress({
       </div>
 
       {categoryBreakdown.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-[#DCE7DC] pt-3.5 dark:border-[#1E2E24]">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-white/50 pt-3.5 dark:border-white/10">
           {categoryBreakdown.map((item) => (
             <span
               key={item.category}
-              className="animate-card-enter inline-flex items-center gap-1.5 rounded-lg border border-[#D4E6D1] bg-[#F4F7F4] px-2.5 py-1 text-[11px] text-[#14261C] transition hover:border-[#B9DFB0] dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#DCEAE1]"
+              className="glass-panel animate-card-enter inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-slate-800 transition dark:text-slate-200"
             >
-              <span className="font-medium text-[#1B4332] dark:text-[#9EE870]">
-                {item.category}:
-              </span>
+              <span className="accent-text font-semibold">{item.category}:</span>
               <span className="tabular-nums">{formatCurrency(item.amount)}</span>
-              <span className="text-[#5C7365] tabular-nums dark:text-[#7D9687]">
+              <span className="text-slate-500 tabular-nums dark:text-slate-400">
                 ({item.percentage.toFixed(0)}%)
               </span>
             </span>
