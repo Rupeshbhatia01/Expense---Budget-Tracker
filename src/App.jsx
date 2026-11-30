@@ -5,8 +5,8 @@ import { BudgetProgress } from './components/BudgetProgress.jsx';
 import { EditTransactionModal } from './components/EditTransactionModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
 import { Header } from './components/Header.jsx';
-import { ProductAnalytics } from './components/ProductAnalytics.jsx';
 import { LoadingSkeleton } from './components/LoadingSkeleton.jsx';
+import { ProductAnalytics } from './components/ProductAnalytics.jsx';
 import { StorageAlert } from './components/StorageAlert.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
 import { TransactionForm } from './components/TransactionForm.jsx';
@@ -256,6 +256,12 @@ export function App() {
             budgetStatus={summary.budgetStatus}
             categoryBreakdown={summary.categoryBreakdown}
             onUpdateBudget={updateMonthlyBudget}
+          />
+
+          <ProductAnalytics
+            transactions={transactions}
+            monthlyBudget={monthlyBudget}
+            totalExpenses={summary.totalExpenses}
           />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
