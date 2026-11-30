@@ -1,143 +1,121 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  DEFAULT_MONTHLY_BUDGET,
-  HYDRATION_DELAY_MS,
-  STORAGE_KEYS,
-} from '../constants/budget.js';
-import { useLocalStorage } from './useLocalStorage.js';
+import { STORAGE_KEYS } from '../constants/budget.js';
 import { roundCurrency } from '../utils/finance.js';
 
-function isValidTransactionsArray(data) {
-  if (!Array.isArray(data)) return false;
-  return data.every(
-    (item) =>
-      item &&
-      typeof item === 'object' &&
-      typeof item.id === 'string' &&
-      typeof item.title === 'string' &&
-      typeof item.amount === 'number' &&
-      Number.isFinite(item.amount) &&
-      item.amount > 0
-  );
-}
+export function useBudgetTracker(user) {
+  const userId = typeof user === 'string' ? user : user?.id || 'default';
 
-function isValidBudgetNumber(data) {
-  return typeof data === 'number' && Number.isFinite(data) && data > 0;
-}
-
-function generateId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `tx_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-}
-
-export function useBudgetTracker(userId = 'default') {
+  const [transactions, setTransactions] = useState([]);
+  const [monthlyBudget, setMonthlyBudget] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-
-  const txStorageKey = userId
-    ? `${STORAGE_KEYS.TRANSACTIONS}_${userId}`
-    : STORAGE_KEYS.TRANSACTIONS;
-  const budgetStorageKey = userId
-    ? `${STORAGE_KEYS.BUDGET}_${userId}`
-    : STORAGE_KEYS.BUDGET;
-
-  const {
-    value: transactions,
-    setValue: setTransactions,
-    storageError: txError,
-    dismissStorageError: dismissTxError,
-  } = useLocalStorage(txStorageKey, [], isValidTransactionsArray);
-
-  const {
-    value: monthlyBudget,
-    setValue: setMonthlyBudget,
-    storageError: budgetError,
-    dismissStorageError: dismissBudgetError,
-  } = useLocalStorage(
-    budgetStorageKey,
-    DEFAULT_MONTHLY_BUDGET,
-    isValidBudgetNumber
-  );
+  const [storageError, setStorageError] = useState(null);
 
   useEffect(() => {
-    setIsLoading(true);
-    const timer = window.setTimeout(() => {
+    if (!userId) {
+      setTransactions([]);
+      setMonthlyBudget(0);
       setIsLoading(false);
-    }, HYDRATION_DELAY_MS);
-    return () => window.clearTimeout(timer);
+      return;
+    }
+
+    setIsLoading(true);
+    setStorageError(null);
+
+    try {
+      const rawTx = window.localStorage.getItem(
+        `${STORAGE_KEYS.TRANSACTIONS}_${userId}`
+      );
+      const rawBudget = window.localStorage.getItem(
+        `${STORAGE_KEYS.BUDGET}_${userId}`
+      );
+
+      setTransactions(rawTx ? JSON.parse(rawTx) : []);
+      setMonthlyBudget(rawBudget !== null ? Number(JSON.parse(rawBudget)) : 0);
+    } catch {
+      setTransactions([]);
+      setMonthlyBudget(0);
+    } finally {
+      setIsLoading(false);
+    }
   }, [userId]);
 
-  const addTransaction = useCallback(
-    (input) => {
-      const newTx = {
-        id: generateId(),
-        title: input.title.trim(),
-        amount: roundCurrency(Number(input.amount)),
-        category: input.category,
-        date: input.date,
-        type: input.type,
-      };
-      setTransactions((prev) => [newTx, ...prev]);
-    },
-    [setTransactions]
-  );
-
-  const importTransactions = useCallback(
-    (items) => {
-      if (!Array.isArray(items) || items.length === 0) return;
-      const newEntries = items.map((item) => ({
-        id: generateId(),
-        title: item.title.trim(),
-        amount: roundCurrency(Number(item.amount)),
-        category: item.category,
-        date: item.date,
-        type: item.type,
-      }));
-      setTransactions((prev) => [...newEntries, ...prev]);
-    },
-    [setTransactions]
-  );
-
-  const updateTransaction = useCallback(
-    (id, updates) => {
-      setTransactions((prev) =>
-        prev.map((tx) =>
-          tx.id === id
-            ? {
-                ...tx,
-                title: updates.title.trim(),
-                amount: roundCurrency(Number(updates.amount)),
-                category: updates.category,
-                date: updates.date,
-                type: updates.type,
-              }
-            : tx
-        )
+  useEffect(() => {
+    if (!userId || isLoading) return;
+    try {
+      window.localStorage.setItem(
+        `${STORAGE_KEYS.TRANSACTIONS}_${userId}`,
+        JSON.stringify(transactions)
       );
-    },
-    [setTransactions]
-  );
+    } catch {
+      setStorageError('Unable to save transactions to browser storage.');
+    }
+  }, [transactions, userId, isLoading]);
 
-  const deleteTransaction = useCallback(
-    (id) => {
-      setTransactions((prev) => prev.filter((tx) => tx.id !== id));
-    },
-    [setTransactions]
-  );
+  const addTransaction = useCallback((input) => {
+    const newTx = {
+      id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      title: input.title.trim(),
+      amount: roundCurrency(Number(input.amount)),
+      category: input.category,
+      date: input.date,
+      type: input.type,
+    };
+    setTransactions((prev) => [newTx, ...prev]);
+  }, []);
+
+  const importTransactions = useCallback((items) => {
+    if (!Array.isArray(items) || items.length === 0) return;
+    const formatted = items.map((item, idx) => ({
+      id: `tx_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+      title: item.title.trim(),
+      amount: roundCurrency(Number(item.amount)),
+      category: item.category,
+      date: item.date,
+      type: item.type,
+    }));
+    setTransactions((prev) => [...formatted, ...prev]);
+  }, []);
+
+  const updateTransaction = useCallback((id, updates) => {
+    setTransactions((prev) =>
+      prev.map((tx) =>
+        tx.id === id
+          ? {
+              ...tx,
+              title: updates.title.trim(),
+              amount: roundCurrency(Number(updates.amount)),
+              category: updates.category,
+              date: updates.date,
+              type: updates.type,
+            }
+          : tx
+      )
+    );
+  }, []);
+
+  const deleteTransaction = useCallback((id) => {
+    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+  }, []);
 
   const updateMonthlyBudget = useCallback(
     (newBudget) => {
-      setMonthlyBudget(roundCurrency(Number(newBudget)));
+      const cleanBudget = roundCurrency(Number(newBudget));
+      setMonthlyBudget(cleanBudget);
+      try {
+        window.localStorage.setItem(
+          `${STORAGE_KEYS.BUDGET}_${userId}`,
+          JSON.stringify(cleanBudget)
+        );
+      } catch {
+        setStorageError('Unable to save budget limit to browser storage.');
+      }
     },
-    [setMonthlyBudget]
+    [userId]
   );
 
-  const storageError = txError || budgetError;
   const dismissStorageError = useCallback(() => {
-    dismissTxError();
-    dismissBudgetError();
-  }, [dismissTxError, dismissBudgetError]);
+    setStorageError(null);
+  }, []);
 
   return {
     transactions,
