@@ -438,8 +438,8 @@ export function App() {
   const [monthlyBudget, setMonthlyBudget] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  // Budget popup confirmation state for newly added or edited income
-  // Shape: { mode: 'create' | 'edit', txId?: string, updatedTx?: object, title: string, amount: number } | null
+  // Popup confirmation for adding received or adjusted/left income amount to Monthly Budget
+  // Shape: { mode: 'create' | 'edit', title: string, amount: number, wasAdjusted: boolean } | null
   const [budgetPrompt, setBudgetPrompt] = useState(null);
 
   // Edit transaction state (supports editing received cash/income or expenses, plus quick return deduction)
@@ -449,6 +449,8 @@ export function App() {
   const [editReturnAmount, setEditReturnAmount] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editDate, setEditDate] = useState('');
+  const [editAddLeftToBudget, setEditAddLeftToBudget] = useState(false);
+  const [editWasAdjusted, setEditWasAdjusted] = useState(false);
   const [editError, setEditError] = useState('');
 
   useEffect(() => {
@@ -548,6 +550,7 @@ export function App() {
         mode: 'create',
         title: cleanTitle,
         amount: numAmount,
+        wasAdjusted: false,
       });
     }
   };
@@ -559,6 +562,8 @@ export function App() {
     setEditReturnAmount('');
     setEditCategory(tx.category);
     setEditDate(tx.date || new Date().toISOString().slice(0, 10));
+    setEditAddLeftToBudget(false);
+    setEditWasAdjusted(false);
     setEditError('');
   };
 
@@ -566,6 +571,8 @@ export function App() {
     setEditingTxId(null);
     setEditError('');
     setEditReturnAmount('');
+    setEditAddLeftToBudget(false);
+    setEditWasAdjusted(false);
   };
 
   const handleApplyReturnDeduction = () => {
@@ -580,11 +587,12 @@ export function App() {
       setEditError('Returned amount cannot exceed the received amount.');
       return;
     }
-    const updated = roundMoney(current - returned);
-    setEditAmount(String(updated));
+    const leftAmount = roundMoney(current - returned);
+    setEditAmount(String(leftAmount));
     setEditReturnAmount('');
-    if (!editTitle.includes('(adjusted)')) {
-      setEditTitle(`${editTitle.trim()} (adjusted)`);
+    setEditWasAdjusted(true);
+    if (!editTitle.includes('(left after return)')) {
+      setEditTitle(`${editTitle.trim()} (left after return)`);
     }
   };
 
@@ -620,15 +628,25 @@ export function App() {
       prev.map((item) => (item.id === txId ? { ...item, ...updatedFields } : item))
     );
 
+    const shouldAddDirectly = existingTx?.type === 'income' && editAddLeftToBudget && finalAmt > 0;
+    const wasAdjusted = editWasAdjusted;
+
     setEditingTxId(null);
     setEditReturnAmount('');
+    setEditAddLeftToBudget(false);
+    setEditWasAdjusted(false);
+
+    if (shouldAddDirectly) {
+      setMonthlyBudget((prev) => roundMoney(prev + finalAmt));
+      return;
+    }
 
     if (existingTx?.type === 'income' && finalAmt > 0) {
       setBudgetPrompt({
         mode: 'edit',
-        txId,
         title: cleanTitle,
         amount: finalAmt,
+        wasAdjusted,
       });
     }
   };
@@ -888,7 +906,7 @@ export function App() {
 
   return (
     <div className="min-h-screen text-slate-900 dark:text-slate-100">
-      {/* Popup Modal: Add Received / Edited Income to Monthly Budget? */}
+      {/* Popup Modal: Add Received or Adjusted/Left Income Amount to Monthly Budget? */}
       {budgetPrompt && (
         <div
           role="dialog"
@@ -899,7 +917,11 @@ export function App() {
           <div className="glass-panel animate-card-enter w-full max-w-md rounded-3xl p-6">
             <div className="flex items-start justify-between gap-3">
               <span className="accent-pill rounded-full border border-white/80 px-3 py-1 text-[11px] font-semibold dark:border-white/10">
-                {budgetPrompt.mode === 'edit' ? 'Updated Income' : 'Income Received'}
+                {budgetPrompt.mode === 'edit'
+                  ? budgetPrompt.wasAdjusted
+                    ? 'Adjusted / Left Income'
+                    : 'Edited Income'
+                  : 'Income Received'}
               </span>
               <button
                 type="button"
@@ -915,25 +937,19 @@ export function App() {
               Add {formatINR(budgetPrompt.amount)} to Monthly Budget?
             </h3>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              {budgetPrompt.mode === 'edit' ? (
-                <>
-                  Do you want to add the edited income amount{' '}
-                  <strong className="accent-text tabular-nums">{formatINR(budgetPrompt.amount)}</strong>{' '}
-                  (&ldquo;{budgetPrompt.title}&rdquo;) to your current budget of{' '}
-                  <strong className="tabular-nums">{formatINR(monthlyBudget)}</strong>?
-                </>
-              ) : (
-                <>
-                  Do you want to add the received income{' '}
-                  <strong className="accent-text tabular-nums">{formatINR(budgetPrompt.amount)}</strong>{' '}
-                  (&ldquo;{budgetPrompt.title}&rdquo;) to your current budget of{' '}
-                  <strong className="tabular-nums">{formatINR(monthlyBudget)}</strong>?
-                </>
-              )}
+              Do you want to add this{' '}
+              {budgetPrompt.mode === 'edit'
+                ? budgetPrompt.wasAdjusted
+                  ? 'adjusted / left income amount'
+                  : 'edited income amount'
+                : 'received income amount'}{' '}
+              of <strong className="accent-text tabular-nums">{formatINR(budgetPrompt.amount)}</strong>{' '}
+              (&ldquo;{budgetPrompt.title}&rdquo;) to your Monthly Budget of{' '}
+              <strong className="tabular-nums">{formatINR(monthlyBudget)}</strong>?
             </p>
 
             <div className="neu-inset mt-4 flex items-center justify-between rounded-2xl px-4 py-3 text-xs">
-              <span className="text-slate-500 dark:text-slate-400">New Budget if Yes:</span>
+              <span className="text-slate-500 dark:text-slate-400">Monthly Budget if Yes:</span>
               <span className="accent-text text-sm font-bold tabular-nums">
                 {formatINR(roundMoney(monthlyBudget + budgetPrompt.amount))}
               </span>
@@ -1078,148 +1094,4 @@ export function App() {
 
           <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                <ArrowUpRight className="h-4 w-4 text-sky-600 dark:text-sky-400" /> Total Income
-              </span>
-              <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                ↗ Received
-              </span>
-            </div>
-            <p className="mt-4 text-2xl font-bold text-sky-700 tabular-nums dark:text-sky-300 sm:text-[28px]">
-              {formatINR(totals.income)}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              Total received cash &amp; inflows
-            </p>
-          </div>
-
-          <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                <ArrowDownRight className="h-4 w-4 text-rose-600 dark:text-rose-400" /> Total Expenses
-              </span>
-              <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                ↘ Outflow
-              </span>
-            </div>
-            <p className="mt-4 text-2xl font-bold text-rose-600 tabular-nums dark:text-rose-400 sm:text-[28px]">
-              {formatINR(totals.expense)}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              Total recorded spending
-            </p>
-          </div>
-        </section>
-
-        {/* Monthly Budget */}
-        <section className="glass-panel animate-card-enter rounded-2xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-semibold">Monthly Budget</h2>
-                <span className="accent-pill rounded-full px-2.5 py-0.5 text-xs font-medium">
-                  {monthlyBudget <= 0 ? 'Not Set' : totals.pct >= 100 ? 'Limit Reached' : 'On Track'}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                <strong className="tabular-nums">{formatINR(totals.expense)}</strong> spent of{' '}
-                <strong className="tabular-nums">{formatINR(monthlyBudget)}</strong> ({totals.pct.toFixed(1)}%)
-              </p>
-            </div>
-
-            {!editingBudget ? (
-              <div className="flex items-center gap-2">
-                {monthlyBudget > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setMonthlyBudget(0)}
-                    className="glass-panel inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:text-rose-600"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Reset</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraftBudget(monthlyBudget > 0 ? String(monthlyBudget) : '');
-                    setEditingBudget(true);
-                  }}
-                  className="accent-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium hover:-translate-y-0.5 active:scale-[0.98]"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span>{monthlyBudget > 0 ? 'Edit Limit' : 'Set Budget'}</span>
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const parsed = Math.max(0, roundMoney(draftBudget));
-                  setMonthlyBudget(parsed);
-                  setEditingBudget(false);
-                }}
-                className="flex items-center gap-2"
-              >
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  autoFocus
-                  value={draftBudget}
-                  onChange={(e) => setDraftBudget(e.target.value)}
-                  placeholder="5000"
-                  className="glass-input w-28 rounded-xl px-2.5 py-1.5 text-xs tabular-nums"
-                />
-                <button type="submit" className="accent-btn inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold">
-                  <Check className="h-3.5 w-3.5" /> Save
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingBudget(false)}
-                  className="glass-panel rounded-xl px-2.5 py-1.5 text-xs font-medium"
-                >
-                  Cancel
-                </button>
-              </form>
-            )}
-          </div>
-
-          <div className="neu-inset mt-3.5 h-3 w-full overflow-hidden rounded-full p-0.5">
-            <div style={{ width: `${clampedBudget}%` }} className="accent-bar h-full rounded-full" />
-          </div>
-
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-            <span>
-              {monthlyBudget <= 0 ? (
-                'Click "Set Budget" to define your monthly limit'
-              ) : totals.remaining >= 0 ? (
-                <>
-                  <strong className="accent-text tabular-nums">{formatINR(totals.remaining)}</strong> remaining{' '}
-                  <span className="text-[11px] opacity-80">
-                    ({formatINR(monthlyBudget)} − {formatINR(totals.expense)})
-                  </span>
-                </>
-              ) : (
-                <span className="font-medium text-rose-600 tabular-nums dark:text-rose-400">
-                  Over budget by {formatINR(Math.abs(totals.remaining))}
-                </span>
-              )}
-            </span>
-            <span>100% limit</span>
-          </div>
-        </section>
-
-        {/* Form + Transactions */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <section className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-4 lg:self-start">
-            <h2 className="mb-4 text-base font-semibold">Add Transaction</h2>
-
-            <form onSubmit={handleAddTransaction} className="space-y-4" noValidate>
-              <div>
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Transaction Type
-                </span>
-                <div role="tablist" className="neu-inset relative mt-1.5 grid grid-cols-2 rounded-xl p-1">
-                  <span
-                    aria-hidden="true"
+              <span className="inline-flex items-center gap-2 text-[11px]
