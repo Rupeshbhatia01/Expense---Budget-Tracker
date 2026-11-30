@@ -18,3 +18,16 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes flowShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-flow-shimmer {
+  animation: flowShimmer 2.6s infinite linear;
+}
