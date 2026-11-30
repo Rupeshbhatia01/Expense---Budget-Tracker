@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownRight,
+  ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
   Check,
@@ -97,6 +98,10 @@ const EXPENSE_CATS = [
 
 const INCOME_CATS = ['Salary', 'Freelance', 'Business', 'Investments', 'Other'];
 
+function roundMoney(num) {
+  return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+}
+
 function hexToRgba(hex, alpha) {
   const clean = (hex || '').replace('#', '');
   if (clean.length !== 6) return `rgba(79, 70, 229, ${alpha})`;
@@ -108,13 +113,41 @@ function hexToRgba(hex, alpha) {
 }
 
 function formatINR(val) {
-  const num = Number(val) || 0;
+  const num = roundMoney(val);
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(num);
+}
+
+function exportTransactionsCsv(transactions) {
+  if (!transactions.length) return;
+  const headers = ['Date', 'Title', 'Category', 'Type', 'Amount (INR)'];
+  const escapeCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const rows = transactions.map((tx) =>
+    [
+      tx.date || '',
+      tx.title || '',
+      tx.category || '',
+      tx.type === 'income' ? 'Income' : 'Expense',
+      roundMoney(tx.amount).toFixed(2),
+    ]
+      .map(escapeCell)
+      .join(',')
+  );
+  const csvContent = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const today = new Date().toISOString().slice(0, 10);
+  link.href = url;
+  link.download = `expense-budget-tracker-${today}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 function BrandMark() {
@@ -415,7 +448,7 @@ export function App() {
       const rawTx = window.localStorage.getItem(`${STORAGE.TX_PREFIX}${user.id}`);
       const rawBudget = window.localStorage.getItem(`${STORAGE.BUDGET_PREFIX}${user.id}`);
       setTransactions(rawTx ? JSON.parse(rawTx) : []);
-      setMonthlyBudget(rawBudget !== null ? Number(JSON.parse(rawBudget)) || 0 : 0);
+      setMonthlyBudget(rawBudget !== null ? roundMoney(JSON.parse(rawBudget)) : 0);
     } catch {
       setTransactions([]);
       setMonthlyBudget(0);
@@ -467,7 +500,7 @@ export function App() {
     e.preventDefault();
     setFormError('');
     const cleanTitle = title.trim();
-    const numAmount = Number(amount);
+    const numAmount = roundMoney(amount);
     const finalCategory = customCatMode ? customCategory.trim() : category;
 
     if (!cleanTitle) {
@@ -486,7 +519,7 @@ export function App() {
     const newItem = {
       id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       title: cleanTitle,
-      amount: Math.round(numAmount * 100) / 100,
+      amount: numAmount,
       category: finalCategory,
       date,
       type: txType,
@@ -513,16 +546,25 @@ export function App() {
     }
   };
 
+  // Exact integer-paise calculation for Income, Expenses, Net Balance & Remaining Budget
   const totals = useMemo(() => {
-    let income = 0;
-    let expense = 0;
+    let incomePaise = 0;
+    let expensePaise = 0;
     for (const tx of transactions) {
-      if (tx.type === 'income') income += Number(tx.amount) || 0;
-      else expense += Number(tx.amount) || 0;
+      const paise = Math.round((Number(tx.amount) || 0) * 100);
+      if (tx.type === 'income') incomePaise += paise;
+      else expensePaise += paise;
     }
-    const netBalance = income - expense;
-    const pct = monthlyBudget > 0 ? (expense / monthlyBudget) * 100 : 0;
-    const remaining = monthlyBudget - expense;
+    const budgetPaise = Math.round((Number(monthlyBudget) || 0) * 100);
+    const income = incomePaise / 100;
+    const expense = expensePaise / 100;
+    const netBalance = (incomePaise - expensePaise) / 100;
+    const remaining = (budgetPaise - expensePaise) / 100;
+    const pct =
+      budgetPaise > 0
+        ? Math.round(((expensePaise / budgetPaise) * 100 + Number.EPSILON) * 10) / 10
+        : 0;
+
     return { income, expense, netBalance, pct, remaining };
   }, [transactions, monthlyBudget]);
 
@@ -584,7 +626,6 @@ export function App() {
                 : 'Sign in with your account or use the shared general credentials below.'}
             </p>
 
-            {/* Properly padded sliding pill tabs */}
             <div role="tablist" className="neu-inset relative my-5 grid grid-cols-2 rounded-2xl p-1.5">
               <span
                 aria-hidden="true"
@@ -752,6 +793,18 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Export CSV Button */}
+            <button
+              type="button"
+              onClick={() => exportTransactionsCsv(transactions)}
+              disabled={transactions.length === 0}
+              title="Download transactions as CSV"
+              className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:-translate-y-0.5 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ArrowDownToLine className="accent-text h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
+
             {!confirmReset ? (
               <button
                 type="button"
@@ -831,6 +884,9 @@ export function App() {
             <p className="relative mt-4 text-2xl font-bold tabular-nums sm:text-[28px]">
               {formatINR(totals.netBalance)}
             </p>
+            <p className="relative mt-1 text-[11px] text-white/75 tabular-nums">
+              Income ({formatINR(totals.income)}) − Expenses ({formatINR(totals.expense)})
+            </p>
           </div>
 
           <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
@@ -845,6 +901,9 @@ export function App() {
             <p className="mt-4 text-2xl font-bold text-sky-700 tabular-nums dark:text-sky-300 sm:text-[28px]">
               {formatINR(totals.income)}
             </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Total credited inflows
+            </p>
           </div>
 
           <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
@@ -858,6 +917,9 @@ export function App() {
             </div>
             <p className="mt-4 text-2xl font-bold text-rose-600 tabular-nums dark:text-rose-400 sm:text-[28px]">
               {formatINR(totals.expense)}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Total recorded spending
             </p>
           </div>
         </section>
@@ -906,8 +968,8 @@ export function App() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const parsed = Math.max(0, Number(draftBudget) || 0);
-                  setMonthlyBudget(Math.round(parsed * 100) / 100);
+                  const parsed = Math.max(0, roundMoney(draftBudget));
+                  setMonthlyBudget(parsed);
                   setEditingBudget(false);
                 }}
                 className="flex items-center gap-2"
@@ -946,7 +1008,10 @@ export function App() {
                 'Click "Set Budget" to define your monthly limit'
               ) : totals.remaining >= 0 ? (
                 <>
-                  <strong className="accent-text tabular-nums">{formatINR(totals.remaining)}</strong> remaining
+                  <strong className="accent-text tabular-nums">{formatINR(totals.remaining)}</strong> remaining{' '}
+                  <span className="text-[11px] opacity-80">
+                    ({formatINR(monthlyBudget)} − {formatINR(totals.expense)})
+                  </span>
                 </>
               ) : (
                 <span className="font-medium text-rose-600 tabular-nums dark:text-rose-400">
