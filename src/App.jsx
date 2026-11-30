@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { AuthScreen } from './components/AuthScreen.jsx';
 import { BudgetProgress } from './components/BudgetProgress.jsx';
 import { EditTransactionModal } from './components/EditTransactionModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
@@ -9,6 +10,7 @@ import { StorageAlert } from './components/StorageAlert.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
 import { TransactionForm } from './components/TransactionForm.jsx';
 import { TransactionList } from './components/TransactionList.jsx';
+import { useAuth } from './hooks/useAuth.js';
 import { useBudgetTracker } from './hooks/useBudgetTracker.js';
 import { useTheme } from './hooks/useTheme.js';
 import {
@@ -98,6 +100,8 @@ function DailyCashflowBars({ transactions }) {
 
 export function App() {
   const { isDark, toggleTheme } = useTheme();
+  const { user, signIn, signUp, signInDemo, signOut } = useAuth();
+
   const {
     transactions,
     monthlyBudget,
@@ -109,7 +113,7 @@ export function App() {
     updateTransaction,
     deleteTransaction,
     updateMonthlyBudget,
-  } = useBudgetTracker();
+  } = useBudgetTracker(user?.id);
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [editingTransaction, setEditingTransaction] = useState(null);
@@ -125,6 +129,18 @@ export function App() {
     () => filterTransactions(transactions, filters),
     [transactions, filters]
   );
+
+  if (!user) {
+    return (
+      <AuthScreen
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+        onSignIn={signIn}
+        onSignUp={signUp}
+        onSignInDemo={signInDemo}
+      />
+    );
+  }
 
   const hasActiveFilters =
     filters.search.trim() !== '' ||
@@ -168,6 +184,12 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 transition-colors dark:bg-[#09090B] dark:text-zinc-100">
       <Header
+        user={user}
+        onSignOut={() => {
+          setImportStatus(null);
+          setFilters(INITIAL_FILTERS);
+          signOut();
+        }}
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onImportCsv={handleImportCsv}
