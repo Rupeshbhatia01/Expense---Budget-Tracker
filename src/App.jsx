@@ -438,6 +438,10 @@ export function App() {
   const [monthlyBudget, setMonthlyBudget] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  // Budget popup confirmation state for newly added or edited income
+  // Shape: { mode: 'create' | 'edit', txId?: string, updatedTx?: object, title: string, amount: number } | null
+  const [budgetPrompt, setBudgetPrompt] = useState(null);
+
   // Edit transaction state (supports editing received cash/income or expenses, plus quick return deduction)
   const [editingTxId, setEditingTxId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
@@ -533,10 +537,19 @@ export function App() {
       date,
       type: txType,
     };
+
     setTransactions((prev) => [newItem, ...prev]);
     setTitle('');
     setAmount('');
     setCustomCategory('');
+
+    if (txType === 'income') {
+      setBudgetPrompt({
+        mode: 'create',
+        title: cleanTitle,
+        amount: numAmount,
+      });
+    }
   };
 
   const startEditingTx = (tx) => {
@@ -595,21 +608,39 @@ export function App() {
       return;
     }
 
+    const existingTx = transactions.find((item) => item.id === txId);
+    const updatedFields = {
+      title: cleanTitle,
+      amount: finalAmt,
+      category: cleanCat,
+      date: editDate || existingTx?.date,
+    };
+
     setTransactions((prev) =>
-      prev.map((item) =>
-        item.id === txId
-          ? {
-              ...item,
-              title: cleanTitle,
-              amount: finalAmt,
-              category: cleanCat,
-              date: editDate || item.date,
-            }
-          : item
-      )
+      prev.map((item) => (item.id === txId ? { ...item, ...updatedFields } : item))
     );
+
     setEditingTxId(null);
     setEditReturnAmount('');
+
+    if (existingTx?.type === 'income' && finalAmt > 0) {
+      setBudgetPrompt({
+        mode: 'edit',
+        txId,
+        title: cleanTitle,
+        amount: finalAmt,
+      });
+    }
+  };
+
+  const handleConfirmAddIncomeToBudget = () => {
+    if (!budgetPrompt) return;
+    setMonthlyBudget((prev) => roundMoney(prev + budgetPrompt.amount));
+    setBudgetPrompt(null);
+  };
+
+  const handleDeclineAddIncomeToBudget = () => {
+    setBudgetPrompt(null);
   };
 
   const handleResetAll = () => {
@@ -618,6 +649,7 @@ export function App() {
     setEditingBudget(false);
     setDraftBudget('');
     setEditingTxId(null);
+    setBudgetPrompt(null);
     setConfirmReset(false);
     if (user?.id) {
       try {
@@ -856,6 +888,78 @@ export function App() {
 
   return (
     <div className="min-h-screen text-slate-900 dark:text-slate-100">
+      {/* Popup Modal: Add Received / Edited Income to Monthly Budget? */}
+      {budgetPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="budget-prompt-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+        >
+          <div className="glass-panel animate-card-enter w-full max-w-md rounded-3xl p-6">
+            <div className="flex items-start justify-between gap-3">
+              <span className="accent-pill rounded-full border border-white/80 px-3 py-1 text-[11px] font-semibold dark:border-white/10">
+                {budgetPrompt.mode === 'edit' ? 'Updated Income' : 'Income Received'}
+              </span>
+              <button
+                type="button"
+                onClick={handleDeclineAddIncomeToBudget}
+                aria-label="Close budget popup"
+                className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <h3 id="budget-prompt-title" className="mt-3 text-lg font-bold tracking-tight">
+              Add {formatINR(budgetPrompt.amount)} to Monthly Budget?
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              {budgetPrompt.mode === 'edit' ? (
+                <>
+                  Do you want to add the edited income amount{' '}
+                  <strong className="accent-text tabular-nums">{formatINR(budgetPrompt.amount)}</strong>{' '}
+                  (&ldquo;{budgetPrompt.title}&rdquo;) to your current budget of{' '}
+                  <strong className="tabular-nums">{formatINR(monthlyBudget)}</strong>?
+                </>
+              ) : (
+                <>
+                  Do you want to add the received income{' '}
+                  <strong className="accent-text tabular-nums">{formatINR(budgetPrompt.amount)}</strong>{' '}
+                  (&ldquo;{budgetPrompt.title}&rdquo;) to your current budget of{' '}
+                  <strong className="tabular-nums">{formatINR(monthlyBudget)}</strong>?
+                </>
+              )}
+            </p>
+
+            <div className="neu-inset mt-4 flex items-center justify-between rounded-2xl px-4 py-3 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">New Budget if Yes:</span>
+              <span className="accent-text text-sm font-bold tabular-nums">
+                {formatINR(roundMoney(monthlyBudget + budgetPrompt.amount))}
+              </span>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={handleDeclineAddIncomeToBudget}
+                className="glass-panel rounded-xl px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white/90 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                No, Keep As Is
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmAddIncomeToBudget}
+                className="accent-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>Yes, Add to Budget</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <header className="glass-header sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
@@ -876,7 +980,6 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Export CSV Button */}
             <button
               type="button"
               onClick={() => exportTransactionsCsv(transactions)}
@@ -1120,360 +1223,3 @@ export function App() {
                 <div role="tablist" className="neu-inset relative mt-1.5 grid grid-cols-2 rounded-xl p-1">
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm transition-transform duration-300 ease-out dark:bg-slate-800 ${
-                      isIncomeTab ? 'translate-x-full' : 'translate-x-0'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={!isIncomeTab}
-                    onClick={() => handleTxTypeChange('expense')}
-                    className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${
-                      !isIncomeTab ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                    <span>Expense</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isIncomeTab}
-                    onClick={() => handleTxTypeChange('income')}
-                    className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${
-                      isIncomeTab ? 'accent-text' : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    <span className="accent-dot h-1.5 w-1.5 rounded-full" />
-                    <span>Income</span>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="tx-title" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Title
-                </label>
-                <input
-                  ref={titleRef}
-                  id="tx-title"
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={isIncomeTab ? 'e.g., Cash Received from Management' : 'e.g., Groceries or Water Cans'}
-                  className="glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="tx-amount" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Amount (INR)
-                  </label>
-                  <input
-                    id="tx-amount"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm tabular-nums"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="tx-date" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Date
-                  </label>
-                  <input
-                    id="tx-date"
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <label htmlFor="tx-cat" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Category
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setCustomCatMode((c) => !c)}
-                    className="accent-text text-[11px] font-semibold"
-                  >
-                    {customCatMode ? 'Choose from list' : '+ Type custom'}
-                  </button>
-                </div>
-
-                {customCatMode ? (
-                  <input
-                    id="tx-cat"
-                    type="text"
-                    value={customCategory}
-                    onChange={(e) => setCustomCategory(e.target.value)}
-                    placeholder="Custom category name"
-                    className="glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
-                  />
-                ) : (
-                  <select
-                    id="tx-cat"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
-                  >
-                    {(isIncomeTab ? INCOME_CATS : EXPENSE_CATS).map((c) => (
-                      <option key={c} value={c} className="bg-white dark:bg-slate-900">
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {formError && (
-                <p className="rounded-xl border border-rose-300 bg-rose-50/90 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/80 dark:bg-rose-950/60 dark:text-rose-300">
-                  {formError}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="accent-btn group relative inline-flex w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="animate-flow-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-                />
-                <Plus className="relative h-4 w-4" />
-                <span className="relative">Add Transaction</span>
-              </button>
-            </form>
-          </section>
-
-          <section className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-8">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-base font-semibold">Transactions</h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Click the pencil icon on any entry to edit or deduct returned cash
-                </p>
-              </div>
-              <span className="accent-pill rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">
-                {transactions.length} entries
-              </span>
-            </div>
-
-            {transactions.length === 0 ? (
-              <div className="neu-inset flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300/80 px-6 py-12 text-center dark:border-slate-700/70">
-                <div className="accent-pill flex h-12 w-12 items-center justify-center rounded-2xl">
-                  <Plus className="h-5 w-5" />
-                </div>
-                <h3 className="mt-3.5 text-sm font-semibold">No ledger entries yet</h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Add your first income or expense entry on the left.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => titleRef.current?.focus()}
-                  className="accent-btn mt-4 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add first entry</span>
-                </button>
-              </div>
-            ) : (
-              <ul className="space-y-2.5">
-                {transactions.map((tx) => {
-                  const inc = tx.type === 'income';
-                  const isEditingThis = editingTxId === tx.id;
-
-                  if (isEditingThis) {
-                    return (
-                      <li key={tx.id} className="glass-panel animate-card-enter rounded-2xl p-4">
-                        <form onSubmit={(e) => handleSaveEditedTx(e, tx.id)} className="space-y-3">
-                          <div className="flex items-center justify-between">
-                            <span className="accent-pill rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
-                              Editing {inc ? 'Received Income' : 'Expense'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={cancelEditingTx}
-                              aria-label="Cancel editing"
-                              className="rounded-lg p-1 text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                            <div className="sm:col-span-2">
-                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                Title / Note
-                              </label>
-                              <input
-                                type="text"
-                                value={editTitle}
-                                onChange={(e) => setEditTitle(e.target.value)}
-                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                Updated Amount (INR)
-                              </label>
-                              <input
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                value={editAmount}
-                                onChange={(e) => setEditAmount(e.target.value)}
-                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs tabular-nums"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Quick Return / Give-Back Deductor for Received Cash */}
-                          {inc && (
-                            <div className="neu-inset rounded-xl p-2.5">
-                              <span className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                                Returned / Given Back Cash (Optional)
-                              </span>
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                                Received {formatINR(tx.amount)}? Enter how much you gave back (e.g. 3000) to deduct it automatically.
-                              </p>
-                              <div className="mt-2 flex items-center gap-2">
-                                <input
-                                  type="number"
-                                  step="0.01"
-                                  min="0.01"
-                                  value={editReturnAmount}
-                                  onChange={(e) => setEditReturnAmount(e.target.value)}
-                                  placeholder="Amount given back (e.g. 3000)"
-                                  className="glass-input flex-1 rounded-xl px-2.5 py-1.5 text-xs tabular-nums"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={handleApplyReturnDeduction}
-                                  className="accent-pill rounded-xl px-3 py-1.5 text-xs font-semibold transition hover:opacity-85"
-                                >
-                                  Deduct Returned
-                                </button>
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <div>
-                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                Category
-                              </label>
-                              <input
-                                type="text"
-                                value={editCategory}
-                                onChange={(e) => setEditCategory(e.target.value)}
-                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                Date
-                              </label>
-                              <input
-                                type="date"
-                                value={editDate}
-                                onChange={(e) => setEditDate(e.target.value)}
-                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs tabular-nums"
-                              />
-                            </div>
-                          </div>
-
-                          {editError && (
-                            <p className="rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                              {editError}
-                            </p>
-                          )}
-
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={cancelEditingTx}
-                              className="glass-panel rounded-xl px-3 py-1.5 text-xs font-medium"
-                            >
-                              Cancel
-                            </button>
-                            <button
-                              type="submit"
-                              className="accent-btn inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                              <span>Save Changes</span>
-                            </button>
-                          </div>
-                        </form>
-                      </li>
-                    );
-                  }
-
-                  return (
-                    <li
-                      key={tx.id}
-                      className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 transition hover:-translate-y-0.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{tx.title}</p>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                          <span className="accent-pill rounded-md px-2 py-0.5 font-medium">
-                            {tx.category}
-                          </span>
-                          <span className="tabular-nums">{tx.date}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`text-sm font-bold tabular-nums ${
-                            inc ? 'text-sky-700 dark:text-sky-300' : 'text-rose-600 dark:text-rose-400'
-                          }`}
-                        >
-                          {inc ? '+' : '-'}
-                          {formatINR(tx.amount)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => startEditingTx(tx)}
-                          aria-label={`Edit ${tx.title}`}
-                          title="Edit or adjust amount"
-                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTransactions((prev) => prev.filter((item) => item.id !== tx.id))}
-                          aria-label={`Delete ${tx.title}`}
-                          title="Delete entry"
-                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-      </main>
-    </div>
-  );
-}
-
-export default App;
