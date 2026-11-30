@@ -11,6 +11,7 @@ import { StorageAlert } from './components/StorageAlert.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
 import { TransactionForm } from './components/TransactionForm.jsx';
 import { TransactionList } from './components/TransactionList.jsx';
+import { useAccentTheme } from './hooks/useAccentTheme.js';
 import { useAuth } from './hooks/useAuth.js';
 import { useBudgetTracker } from './hooks/useBudgetTracker.js';
 import { useTheme } from './hooks/useTheme.js';
@@ -51,15 +52,18 @@ function DailyCashflowBars({ transactions }) {
   );
 
   return (
-    <div className="mb-4 rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/90 p-3.5 transition-colors dark:border-[#1E2E24] dark:bg-[#0F1913]">
-      <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-[#4A6154] dark:text-[#8DA897]">
+    <div className="glass-panel mb-4 rounded-xl p-3.5 transition-colors">
+      <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-slate-400">
         <span>Recent Daily Cashflow</span>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#7ED957]" /> Income
+            <span className="h-2 w-2 rounded-full bg-cyan-400" /> Income
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#1B4332] dark:bg-[#387D5E]" />{' '}
+            <span
+              style={{ backgroundColor: 'var(--accent-primary)' }}
+              className="h-2 w-2 rounded-full"
+            />{' '}
             Expense
           </span>
         </div>
@@ -79,17 +83,20 @@ function DailyCashflowBars({ transactions }) {
                 {day.income > 0 && (
                   <div
                     style={{ height: `${Math.max(incH, 10)}%` }}
-                    className="w-2.5 rounded-t bg-[#9EE870] transition-all duration-300 group-hover:scale-y-105 group-hover:bg-[#82DB4D]"
+                    className="w-2.5 rounded-t bg-gradient-to-t from-cyan-500 to-sky-300 transition-all duration-300 group-hover:scale-y-105"
                   />
                 )}
                 {day.expense > 0 && (
                   <div
-                    style={{ height: `${Math.max(expH, 10)}%` }}
-                    className="w-2.5 rounded-t bg-[#1B4332] transition-all duration-300 group-hover:scale-y-105 group-hover:bg-[#275E47] dark:bg-[#2D6A4F]"
+                    style={{
+                      height: `${Math.max(expH, 10)}%`,
+                      backgroundColor: 'var(--accent-primary)',
+                    }}
+                    className="w-2.5 rounded-t opacity-90 transition-all duration-300 group-hover:scale-y-105 group-hover:opacity-100"
                   />
                 )}
               </div>
-              <span className="text-[10px] text-[#5C7365] tabular-nums dark:text-[#7D9687]">
+              <span className="text-[10px] text-slate-500 tabular-nums dark:text-slate-400">
                 {day.date.slice(5)}
               </span>
             </div>
@@ -102,6 +109,7 @@ function DailyCashflowBars({ transactions }) {
 
 export function App() {
   const { isDark, toggleTheme } = useTheme();
+  const { accent, presets, selectPreset, setCustomHex } = useAccentTheme();
   const { user, signIn, signUp, signInDemo, signOut } = useAuth();
 
   const {
@@ -138,6 +146,10 @@ export function App() {
       <AuthScreen
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        accent={accent}
+        accentPresets={presets}
+        onSelectAccent={selectPreset}
+        onCustomAccent={setCustomHex}
         onSignIn={signIn}
         onSignUp={signUp}
         onSignInDemo={signInDemo}
@@ -195,7 +207,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7F4] text-[#14261C] transition-colors dark:bg-[#0B120E] dark:text-[#ECF3EE]">
+    <div className="min-h-screen text-slate-900 transition-colors dark:text-slate-100">
       <Header
         user={user}
         onSignOut={() => {
@@ -205,6 +217,10 @@ export function App() {
         }}
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        accent={accent}
+        accentPresets={presets}
+        onSelectAccent={selectPreset}
+        onCustomAccent={setCustomHex}
         onImportCsv={handleImportCsv}
         onExportCsv={handleExportCsv}
         onResetAll={handleResetAll}
@@ -225,10 +241,10 @@ export function App() {
           {importStatus && (
             <div
               role={importStatus.type === 'error' ? 'alert' : 'status'}
-              className={`animate-card-enter flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
+              className={`glass-panel animate-card-enter flex items-start justify-between gap-3 rounded-2xl p-4 text-sm ${
                 importStatus.type === 'error'
-                  ? 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-200'
-                  : 'border-[#B9DFB0] bg-[#EAF5E6] text-[#1B4332] dark:border-[#244230] dark:bg-[#15281D] dark:text-[#B9F29B]'
+                  ? 'border-rose-300/80 text-rose-900 dark:text-rose-200'
+                  : 'text-slate-900 dark:text-slate-100'
               }`}
             >
               <div className="flex items-start gap-2.5">
@@ -239,7 +255,7 @@ export function App() {
                   />
                 ) : (
                   <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4332] dark:text-[#9EE870]"
+                    className="accent-text mt-0.5 h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />
                 )}
@@ -249,7 +265,7 @@ export function App() {
                 type="button"
                 onClick={() => setImportStatus(null)}
                 aria-label="Dismiss import notification"
-                className="rounded-md p-1 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:hover:bg-white/10"
+                className="rounded-lg p-1 transition hover:bg-black/5 focus:outline-none dark:hover:bg-white/10"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -281,9 +297,9 @@ export function App() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section
               aria-label="Add transaction"
-              className="animate-card-enter animate-card-delay-2 rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B9DFB0] hover:shadow-md dark:border-[#1E2E24] dark:bg-[#121C16] dark:hover:border-[#2E6B50] lg:col-span-4 lg:self-start"
+              className="glass-panel animate-card-enter animate-card-delay-2 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-0.5 lg:col-span-4 lg:self-start"
             >
-              <h2 className="mb-4 text-base font-semibold text-[#14261C] dark:text-[#ECF3EE]">
+              <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">
                 Add Transaction
               </h2>
               <TransactionForm
@@ -295,13 +311,13 @@ export function App() {
 
             <section
               aria-label="Transaction history"
-              className="animate-card-enter animate-card-delay-3 rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B9DFB0] hover:shadow-md dark:border-[#1E2E24] dark:bg-[#121C16] dark:hover:border-[#2E6B50] lg:col-span-8"
+              className="glass-panel animate-card-enter animate-card-delay-3 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-0.5 lg:col-span-8"
             >
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-[#14261C] dark:text-[#ECF3EE]">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   Transactions
                 </h2>
-                <span className="rounded-full border border-[#D4E6D1] bg-[#EAF5E6] px-2.5 py-0.5 text-xs font-medium text-[#1B4332] tabular-nums dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9EE870]">
+                <span className="accent-pill rounded-full border border-white/60 px-2.5 py-0.5 text-xs font-medium tabular-nums dark:border-white/10">
                   {filteredTransactions.length} of {transactions.length} shown
                 </span>
               </div>
