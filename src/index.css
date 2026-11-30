@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-canvas: #f4f7f4;
+  --bg-card: #ffffff;
+  --bg-mint-soft: #eaf5e6;
+  --border-subtle: #dce7dc;
+  --accent-forest: #1b4332;
+  --accent-lime: #9ee870;
+}
+
+.dark {
+  --bg-canvas: #0b120e;
+  --bg-card: #121c16;
+  --bg-mint-soft: #172b1f;
+  --border-subtle: #1e2e24;
+  --accent-forest: #245741;
+  --accent-lime: #9ee870;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+  }
+}
+
 @keyframes flowShimmer {
   0% {
     transform: translateX(-100%);
@@ -11,6 +35,49 @@
   }
 }
 
+@keyframes logoFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes auraPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes trendGlint {
+  0% {
+    stroke-dashoffset: 48;
+  }
+  45%, 100% {
+    stroke-dashoffset: 0;
+  }
+}
+
 .animate-flow-shimmer {
   animation: flowShimmer 3.2s infinite ease-in-out;
+}
+
+.animate-logo-float {
+  animation: logoFloat 3.2s ease-in-out infinite;
+}
+
+.animate-aura-pulse {
+  animation: auraPulse 2.8s ease-in-out infinite;
+}
+
+.animate-trend-glint {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 0;
+  animation: trendGlint 3.6s ease-in-out infinite;
 }
