@@ -5,6 +5,7 @@ import { BudgetProgress } from './components/BudgetProgress.jsx';
 import { EditTransactionModal } from './components/EditTransactionModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
 import { Header } from './components/Header.jsx';
+import { ProductAnalytics } from './components/ProductAnalytics.jsx';
 import { LoadingSkeleton } from './components/LoadingSkeleton.jsx';
 import { StorageAlert } from './components/StorageAlert.jsx';
 import { SummaryCards } from './components/SummaryCards.jsx';
@@ -12,7 +13,6 @@ import { TransactionForm } from './components/TransactionForm.jsx';
 import { TransactionList } from './components/TransactionList.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { useBudgetTracker } from './hooks/useBudgetTracker.js';
-import { ProductAnalytics } from './components/ProductAnalytics.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import {
   downloadCsv,
