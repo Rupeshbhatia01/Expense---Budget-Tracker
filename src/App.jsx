@@ -114,6 +114,7 @@ export function App() {
     updateTransaction,
     deleteTransaction,
     updateMonthlyBudget,
+    resetAllData,
   } = useBudgetTracker(user?.id);
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -156,6 +157,15 @@ export function App() {
     addTitleInputRef.current?.focus();
   };
 
+  const handleResetAll = () => {
+    resetAllData();
+    setFilters(INITIAL_FILTERS);
+    setImportStatus({
+      type: 'success',
+      message: 'All totals, transactions, and monthly budget have been reset to ₹0.00.',
+    });
+  };
+
   const handleExportCsv = () => {
     if (filteredTransactions.length === 0) return;
     const csv = transactionsToCsv(filteredTransactions);
@@ -195,6 +205,8 @@ export function App() {
         onToggleTheme={toggleTheme}
         onImportCsv={handleImportCsv}
         onExportCsv={handleExportCsv}
+        onResetAll={handleResetAll}
+        canReset={transactions.length > 0 || monthlyBudget > 0}
         hasTransactions={filteredTransactions.length > 0}
         isFiltered={hasActiveFilters}
       />
