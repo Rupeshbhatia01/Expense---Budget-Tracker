@@ -1,9 +1,13 @@
-import { useRef } from 'react';
-import { ArrowUpFromLine, ArrowDownToLine, SunMedium, Moon } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  ArrowUpFromLine,
+  ArrowDownToLine,
+  SunMedium,
+  Moon,
+  LogOut,
+  RotateCcw,
+} from 'lucide-react';
 
-/**
- * Custom geometric brand mark: Cashflow Pulse & Ledger Frame.
- */
 function BrandMark() {
   return (
     <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 via-emerald-600/10 to-zinc-950 shadow-sm">
@@ -24,14 +28,7 @@ function BrandMark() {
           strokeOpacity="0.35"
         />
         <path
-          d="M7 14.5L10.5 11L13 13.5L17 8.5"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M14 8.5H17V11.5"
+          d="M7 14.5L10.5 11L13 13.5L17 8.5M14 8.5H17V11.5"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
@@ -42,15 +39,26 @@ function BrandMark() {
   );
 }
 
+function getInitials(name = 'U') {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return name.slice(0, 2).toUpperCase();
+}
+
 export function Header({
+  user,
+  onSignOut,
   isDark,
   onToggleTheme,
   onImportCsv,
   onExportCsv,
+  onResetAll,
+  canReset,
   hasTransactions,
   isFiltered,
 }) {
   const fileInputRef = useRef(null);
+  const [confirmingReset, setConfirmingReset] = useState(false);
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -61,6 +69,11 @@ export function Header({
     } finally {
       e.target.value = '';
     }
+  };
+
+  const handleConfirmReset = () => {
+    onResetAll?.();
+    setConfirmingReset(false);
   };
 
   return (
@@ -116,6 +129,39 @@ export function Header({
             <span>{isFiltered ? 'Export Filtered' : 'Export CSV'}</span>
           </button>
 
+          {!confirmingReset ? (
+            <button
+              type="button"
+              onClick={() => setConfirmingReset(true)}
+              disabled={!canReset}
+              title="Reset all totals, transactions, and monthly budget to ₹0.00"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-rose-900/70 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
+              <span>Reset All</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-2 py-1 dark:border-rose-900/80 dark:bg-rose-950/60">
+              <span className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                Reset all to ₹0?
+              </span>
+              <button
+                type="button"
+                onClick={handleConfirmReset}
+                className="rounded bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-rose-500"
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingReset(false)}
+                className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-300"
+              >
+                No
+              </button>
+            </div>
+          )}
+
           <div className="mx-0.5 h-5 w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden="true" />
 
           <button
@@ -131,6 +177,33 @@ export function Header({
               <Moon className="h-4 w-4 text-zinc-700" aria-hidden="true" />
             )}
           </button>
+
+          {user && (
+            <div className="flex items-center gap-2 pl-1">
+              <div
+                title={user.email}
+                className="hidden items-center gap-2 rounded-lg border border-zinc-200/80 bg-zinc-50/80 px-2.5 py-1 dark:border-zinc-800 dark:bg-zinc-900/90 md:flex"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                  {getInitials(user.name)}
+                </span>
+                <span className="max-w-[110px] truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  {user.name}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={onSignOut}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-rose-900/70 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
