@@ -51,7 +51,7 @@ function DailyCashflowBars({ transactions }) {
   );
 
   return (
-    <div className="mb-4 rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/90 p-3.5 dark:border-[#1E2E24] dark:bg-[#0F1913]">
+    <div className="mb-4 rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/90 p-3.5 transition-colors dark:border-[#1E2E24] dark:bg-[#0F1913]">
       <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-[#4A6154] dark:text-[#8DA897]">
         <span>Recent Daily Cashflow</span>
         <div className="flex items-center gap-3">
@@ -59,7 +59,8 @@ function DailyCashflowBars({ transactions }) {
             <span className="h-2 w-2 rounded-full bg-[#7ED957]" /> Income
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#1B4332] dark:bg-[#387D5E]" /> Expense
+            <span className="h-2 w-2 rounded-full bg-[#1B4332] dark:bg-[#387D5E]" />{' '}
+            Expense
           </span>
         </div>
       </div>
@@ -78,13 +79,13 @@ function DailyCashflowBars({ transactions }) {
                 {day.income > 0 && (
                   <div
                     style={{ height: `${Math.max(incH, 10)}%` }}
-                    className="w-2.5 rounded-t bg-[#9EE870] transition-all group-hover:bg-[#82DB4D]"
+                    className="w-2.5 rounded-t bg-[#9EE870] transition-all duration-300 group-hover:scale-y-105 group-hover:bg-[#82DB4D]"
                   />
                 )}
                 {day.expense > 0 && (
                   <div
                     style={{ height: `${Math.max(expH, 10)}%` }}
-                    className="w-2.5 rounded-t bg-[#1B4332] transition-all group-hover:bg-[#275E47] dark:bg-[#2D6A4F]"
+                    className="w-2.5 rounded-t bg-[#1B4332] transition-all duration-300 group-hover:scale-y-105 group-hover:bg-[#275E47] dark:bg-[#2D6A4F]"
                   />
                 )}
               </div>
@@ -162,7 +163,8 @@ export function App() {
     setFilters(INITIAL_FILTERS);
     setImportStatus({
       type: 'success',
-      message: 'All totals, transactions, and monthly budget have been reset to ₹0.00.',
+      message:
+        'All totals, transactions, and monthly budget have been reset to ₹0.00.',
     });
   };
 
@@ -223,7 +225,7 @@ export function App() {
           {importStatus && (
             <div
               role={importStatus.type === 'error' ? 'alert' : 'status'}
-              className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
+              className={`animate-card-enter flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
                 importStatus.type === 'error'
                   ? 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-200'
                   : 'border-[#B9DFB0] bg-[#EAF5E6] text-[#1B4332] dark:border-[#244230] dark:bg-[#15281D] dark:text-[#B9F29B]'
@@ -279,7 +281,7 @@ export function App() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section
               aria-label="Add transaction"
-              className="rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm dark:border-[#1E2E24] dark:bg-[#121C16] lg:col-span-4 lg:self-start"
+              className="animate-card-enter animate-card-delay-2 rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B9DFB0] hover:shadow-md dark:border-[#1E2E24] dark:bg-[#121C16] dark:hover:border-[#2E6B50] lg:col-span-4 lg:self-start"
             >
               <h2 className="mb-4 text-base font-semibold text-[#14261C] dark:text-[#ECF3EE]">
                 Add Transaction
@@ -293,7 +295,7 @@ export function App() {
 
             <section
               aria-label="Transaction history"
-              className="rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm dark:border-[#1E2E24] dark:bg-[#121C16] lg:col-span-8"
+              className="animate-card-enter animate-card-delay-3 rounded-2xl border border-[#DCE7DC] bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#B9DFB0] hover:shadow-md dark:border-[#1E2E24] dark:bg-[#121C16] dark:hover:border-[#2E6B50] lg:col-span-8"
             >
               <div className="mb-4 flex items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-[#14261C] dark:text-[#ECF3EE]">
