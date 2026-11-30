@@ -7,12 +7,6 @@ import {
 import { useLocalStorage } from './useLocalStorage.js';
 import { roundCurrency } from '../utils/finance.js';
 
-/**
- * Validates that parsed transactions storage is an array of valid-looking objects.
- *
- * @param {unknown} data - Parsed JSON data from localStorage.
- * @returns {boolean} True if data is a valid transactions array.
- */
 function isValidTransactionsArray(data) {
   if (!Array.isArray(data)) return false;
   return data.every(
@@ -27,21 +21,10 @@ function isValidTransactionsArray(data) {
   );
 }
 
-/**
- * Validates that parsed monthly budget storage is a positive finite number.
- *
- * @param {unknown} data - Parsed JSON data from localStorage.
- * @returns {boolean} True if data is a valid positive budget number.
- */
 function isValidBudgetNumber(data) {
   return typeof data === 'number' && Number.isFinite(data) && data > 0;
 }
 
-/**
- * Generates a unique transaction ID.
- *
- * @returns {string} Unique identifier string.
- */
 function generateId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -49,32 +32,22 @@ function generateId() {
   return `tx_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-/**
- * Primary state hook managing raw transactions, monthly budget, hydration loading state,
- * and immutable CRUD operations.
- *
- * @returns {{
- *   transactions: import('../utils/finance.js').Transaction[],
- *   monthlyBudget: number,
- *   isLoading: boolean,
- *   storageError: string | null,
- *   dismissStorageError: () => void,
- *   addTransaction: (input: Omit<import('../utils/finance.js').Transaction, 'id'>) => void,
- *   importTransactions: (items: Omit<import('../utils/finance.js').Transaction, 'id'>[]) => void,
- *   updateTransaction: (id: string, updates: Omit<import('../utils/finance.js').Transaction, 'id'>) => void,
- *   deleteTransaction: (id: string) => void,
- *   updateMonthlyBudget: (newBudget: number) => void
- * }} Tracker state and action handlers.
- */
-export function useBudgetTracker() {
+export function useBudgetTracker(userId = 'default') {
   const [isLoading, setIsLoading] = useState(true);
+
+  const txStorageKey = userId
+    ? `${STORAGE_KEYS.TRANSACTIONS}_${userId}`
+    : STORAGE_KEYS.TRANSACTIONS;
+  const budgetStorageKey = userId
+    ? `${STORAGE_KEYS.BUDGET}_${userId}`
+    : STORAGE_KEYS.BUDGET;
 
   const {
     value: transactions,
     setValue: setTransactions,
     storageError: txError,
     dismissStorageError: dismissTxError,
-  } = useLocalStorage(STORAGE_KEYS.TRANSACTIONS, [], isValidTransactionsArray);
+  } = useLocalStorage(txStorageKey, [], isValidTransactionsArray);
 
   const {
     value: monthlyBudget,
@@ -82,17 +55,18 @@ export function useBudgetTracker() {
     storageError: budgetError,
     dismissStorageError: dismissBudgetError,
   } = useLocalStorage(
-    STORAGE_KEYS.BUDGET,
+    budgetStorageKey,
     DEFAULT_MONTHLY_BUDGET,
     isValidBudgetNumber
   );
 
   useEffect(() => {
+    setIsLoading(true);
     const timer = window.setTimeout(() => {
       setIsLoading(false);
     }, HYDRATION_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [userId]);
 
   const addTransaction = useCallback(
     (input) => {
