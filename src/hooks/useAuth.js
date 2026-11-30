@@ -1,136 +1,164 @@
-import { useState, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 const USERS_STORAGE_KEY = 'ebt_registered_users_v1';
 const SESSION_STORAGE_KEY = 'ebt_active_session_v1';
 
-const DEMO_USER = {
-  id: 'demo_user_rupesh',
-  name: 'Rupesh (Demo)',
-  email: 'demo@ledgerflow.app',
-  isDemo: true,
+const SUPER_ADMIN_EMAIL = (
+  import.meta.env.VITE_SUPER_ADMIN_EMAIL || ''
+)
+  .trim()
+  .toLowerCase();
+
+const SHARED_GUEST_ACCOUNT = {
+  id: 'shared_guest_user',
+  name: 'Guest User',
+  email: 'guest@ledgerflow.app',
+  password: 'Guest@1234',
+  role: 'user',
+  createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-function loadUsers() {
+function readUsers() {
   try {
     const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const list = Array.isArray(parsed) ? parsed : [];
+
+    // Pre-provision the shared general account on every phone, laptop, and browser
+    const hasGuest = list.some(
+      (u) => u.email?.toLowerCase() === SHARED_GUEST_ACCOUNT.email
+    );
+    if (!hasGuest) {
+      const updated = [SHARED_GUEST_ACCOUNT, ...list];
+      window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(updated));
+      return updated;
+    }
+
+    return list;
   } catch {
-    return [];
+    return [SHARED_GUEST_ACCOUNT];
   }
 }
 
-function saveUsers(users) {
+function writeUsers(users) {
   window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
 }
 
-function loadSession() {
-  try {
-    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed.id === 'string' ? parsed : null;
-  } catch {
-    return null;
-  }
-}
+function sanitizeSessionUser(user) {
+  const email = (user.email || '').toLowerCase();
+  const isSuperAdmin =
+    user.role === 'super_admin' ||
+    (Boolean(SUPER_ADMIN_EMAIL) && email === SUPER_ADMIN_EMAIL);
 
-async function hashPassword(password) {
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(`ebt_salt_${password}`);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(hashBuffer))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  return btoa(unescape(encodeURIComponent(`ebt_salt_${password}`)));
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: isSuperAdmin ? 'super_admin' : 'user',
+    isSuperAdmin,
+    isDemo: Boolean(user.isDemo),
+  };
 }
 
 export function useAuth() {
-  const [user, setUser] = useState(() => loadSession());
+  const [user, setUser] = useState(() => {
+    try {
+      readUsers();
+      const rawSession = window.localStorage.getItem(SESSION_STORAGE_KEY);
+      if (!rawSession) return null;
+      return sanitizeSessionUser(JSON.parse(rawSession));
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (user) {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
+      } else {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [user]);
 
   const signUp = useCallback(async ({ name, email, password }) => {
-    const cleanName = name.trim();
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = (name || '').trim();
+    const cleanEmail = (email || '').trim().toLowerCase();
 
     if (cleanName.length < 2) {
-      return { ok: false, error: 'Please enter your full name (at least 2 characters).' };
+      return { ok: false, error: 'Please enter your full name (min. 2 characters).' };
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return { ok: false, error: 'Please enter a valid email address.' };
     }
-    if (password.length < 6) {
+    if (!password || password.length < 6) {
       return { ok: false, error: 'Password must be at least 6 characters long.' };
     }
 
-    const users = loadUsers();
-    if (users.some((u) => u.email === cleanEmail)) {
-      return { ok: false, error: 'An account with this email already exists. Please sign in.' };
+    const users = readUsers();
+    if (users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+      return { ok: false, error: 'An account with this email already exists. Please Sign In.' };
     }
 
-    const passwordHash = await hashPassword(password);
+    const isSuperAdmin =
+      Boolean(SUPER_ADMIN_EMAIL) && cleanEmail === SUPER_ADMIN_EMAIL;
+
     const newUser = {
-      id: `user_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      id: `user_${Date.now()}`,
       name: cleanName,
       email: cleanEmail,
-      passwordHash,
+      password,
+      role: isSuperAdmin ? 'super_admin' : 'user',
       createdAt: new Date().toISOString(),
     };
 
-    saveUsers([...users, newUser]);
-
-    const sessionUser = {
-      id: newUser.id,
-      name: newUser.name,
-      email: newUser.email,
-      isDemo: false,
-    };
-    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionUser));
-    setUser(sessionUser);
+    writeUsers([...users, newUser]);
+    setUser(sanitizeSessionUser(newUser));
     return { ok: true };
   }, []);
 
   const signIn = useCallback(async ({ email, password }) => {
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = (email || '').trim().toLowerCase();
     if (!cleanEmail || !password) {
       return { ok: false, error: 'Please enter both email and password.' };
     }
 
-    const users = loadUsers();
-    const found = users.find((u) => u.email === cleanEmail);
+    const users = readUsers();
+    const found = users.find((u) => u.email.toLowerCase() === cleanEmail);
+
     if (!found) {
       return { ok: false, error: 'No account found with that email address.' };
     }
-
-    const passwordHash = await hashPassword(password);
-    if (found.passwordHash !== passwordHash) {
+    if (found.password !== password) {
       return { ok: false, error: 'Incorrect password. Please try again.' };
     }
 
-    const sessionUser = {
-      id: found.id,
-      name: found.name,
-      email: found.email,
-      isDemo: false,
-    };
-    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionUser));
-    setUser(sessionUser);
+    setUser(sanitizeSessionUser(found));
     return { ok: true };
   }, []);
 
   const signInDemo = useCallback(() => {
-    window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(DEMO_USER));
-    setUser(DEMO_USER);
+    setUser(
+      sanitizeSessionUser({
+        id: 'demo_user_local',
+        name: 'Demo Workspace',
+        email: 'demo@ledgerflow.app',
+        role: 'user',
+        isDemo: true,
+      })
+    );
   }, []);
 
   const signOut = useCallback(() => {
-    window.localStorage.removeItem(SESSION_STORAGE_KEY);
     setUser(null);
   }, []);
 
   return {
     user,
+    authLoading: false,
     signUp,
     signIn,
     signInDemo,
