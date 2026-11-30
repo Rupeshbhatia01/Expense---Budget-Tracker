@@ -1,19 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
-import { STORAGE_KEYS } from '../constants/budget.js';
+import { DEFAULT_MONTHLY_BUDGET, STORAGE_KEYS } from '../constants/budget.js';
 import { roundCurrency } from '../utils/finance.js';
 
 export function useBudgetTracker(user) {
-  const userId = typeof user === 'string' ? user : user?.id || 'default';
+  const userId = typeof user === 'string' ? user : user?.id || '';
 
   const [transactions, setTransactions] = useState([]);
-  const [monthlyBudget, setMonthlyBudget] = useState(0);
+  const [monthlyBudget, setMonthlyBudget] = useState(DEFAULT_MONTHLY_BUDGET);
   const [isLoading, setIsLoading] = useState(true);
   const [storageError, setStorageError] = useState(null);
 
   useEffect(() => {
     if (!userId) {
       setTransactions([]);
-      setMonthlyBudget(0);
+      setMonthlyBudget(DEFAULT_MONTHLY_BUDGET);
       setIsLoading(false);
       return;
     }
@@ -30,10 +30,14 @@ export function useBudgetTracker(user) {
       );
 
       setTransactions(rawTx ? JSON.parse(rawTx) : []);
-      setMonthlyBudget(rawBudget !== null ? Number(JSON.parse(rawBudget)) : 0);
+      setMonthlyBudget(
+        rawBudget !== null
+          ? Number(JSON.parse(rawBudget))
+          : DEFAULT_MONTHLY_BUDGET
+      );
     } catch {
       setTransactions([]);
-      setMonthlyBudget(0);
+      setMonthlyBudget(DEFAULT_MONTHLY_BUDGET);
     } finally {
       setIsLoading(false);
     }
@@ -56,7 +60,7 @@ export function useBudgetTracker(user) {
       id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       title: input.title.trim(),
       amount: roundCurrency(Number(input.amount)),
-      category: input.category,
+      category: input.category.trim(),
       date: input.date,
       type: input.type,
     };
@@ -69,7 +73,7 @@ export function useBudgetTracker(user) {
       id: `tx_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
       title: item.title.trim(),
       amount: roundCurrency(Number(item.amount)),
-      category: item.category,
+      category: item.category.trim(),
       date: item.date,
       type: item.type,
     }));
@@ -84,7 +88,7 @@ export function useBudgetTracker(user) {
               ...tx,
               title: updates.title.trim(),
               amount: roundCurrency(Number(updates.amount)),
-              category: updates.category,
+              category: updates.category.trim(),
               date: updates.date,
               type: updates.type,
             }
@@ -99,7 +103,7 @@ export function useBudgetTracker(user) {
 
   const updateMonthlyBudget = useCallback(
     (newBudget) => {
-      const cleanBudget = roundCurrency(Number(newBudget));
+      const cleanBudget = roundCurrency(Math.max(0, Number(newBudget) || 0));
       setMonthlyBudget(cleanBudget);
       try {
         window.localStorage.setItem(
@@ -112,6 +116,23 @@ export function useBudgetTracker(user) {
     },
     [userId]
   );
+
+  const resetAllData = useCallback(() => {
+    setTransactions([]);
+    setMonthlyBudget(0);
+    try {
+      window.localStorage.setItem(
+        `${STORAGE_KEYS.TRANSACTIONS}_${userId}`,
+        JSON.stringify([])
+      );
+      window.localStorage.setItem(
+        `${STORAGE_KEYS.BUDGET}_${userId}`,
+        JSON.stringify(0)
+      );
+    } catch {
+      setStorageError('Unable to reset browser storage.');
+    }
+  }, [userId]);
 
   const dismissStorageError = useCallback(() => {
     setStorageError(null);
@@ -128,5 +149,6 @@ export function useBudgetTracker(user) {
     updateTransaction,
     deleteTransaction,
     updateMonthlyBudget,
+    resetAllData,
   };
 }
