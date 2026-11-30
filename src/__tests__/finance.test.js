@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { calculateSummary, roundCurrency } from '../utils/finance.js';
+import {
+  calculateSummary,
+  formatCurrency,
+  roundCurrency,
+} from '../utils/finance.js';
+
+describe('formatCurrency', () => {
+  it('formats numbers as INR currency', () => {
+    expect(formatCurrency(1234.5)).toBe('₹1,234.50');
+    expect(formatCurrency(0)).toBe('₹0.00');
+  });
+});
 
 describe('roundCurrency', () => {
   it('handles floating-point precision cleanly', () => {

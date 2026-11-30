@@ -127,7 +127,7 @@ export function BudgetProgress({
           <form onSubmit={handleSave} className="flex flex-wrap items-start gap-2" noValidate>
             <div>
               <label htmlFor="monthly-budget-input" className="sr-only">
-                Monthly budget limit in USD
+                Monthly budget limit in INR
               </label>
               <input
                 id="monthly-budget-input"

@@ -41,15 +41,15 @@ export function roundCurrency(value) {
 }
 
 /**
- * Formats a numeric amount as USD currency.
+ * Formats a numeric amount as INR currency.
  *
  * @param {number} amount - Monetary value to format.
- * @returns {string} Formatted currency string (e.g., "$1,234.50").
+ * @returns {string} Formatted currency string (e.g., "₹1,234.50").
  */
 export function formatCurrency(amount) {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
   }).format(Number.isFinite(amount) ? amount : 0);
 }
 
