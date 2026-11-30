@@ -6,14 +6,14 @@ export function useBudgetTracker(user) {
   const userId = typeof user === 'string' ? user : user?.id || '';
 
   const [transactions, setTransactions] = useState([]);
-  const [monthlyBudget, setMonthlyBudget] = useState(DEFAULT_MONTHLY_BUDGET);
+  const [monthlyBudget, setMonthlyBudget] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [storageError, setStorageError] = useState(null);
 
   useEffect(() => {
     if (!userId) {
       setTransactions([]);
-      setMonthlyBudget(DEFAULT_MONTHLY_BUDGET);
+      setMonthlyBudget(0);
       setIsLoading(false);
       return;
     }
@@ -30,14 +30,13 @@ export function useBudgetTracker(user) {
       );
 
       setTransactions(rawTx ? JSON.parse(rawTx) : []);
-      setMonthlyBudget(
-        rawBudget !== null
-          ? Number(JSON.parse(rawBudget))
-          : DEFAULT_MONTHLY_BUDGET
-      );
+
+      const parsedBudget =
+        rawBudget !== null ? Number(JSON.parse(rawBudget)) : 0;
+      setMonthlyBudget(Number.isFinite(parsedBudget) ? parsedBudget : 0);
     } catch {
       setTransactions([]);
-      setMonthlyBudget(DEFAULT_MONTHLY_BUDGET);
+      setMonthlyBudget(0);
     } finally {
       setIsLoading(false);
     }
@@ -120,15 +119,34 @@ export function useBudgetTracker(user) {
   const resetAllData = useCallback(() => {
     setTransactions([]);
     setMonthlyBudget(0);
+
     try {
-      window.localStorage.setItem(
-        `${STORAGE_KEYS.TRANSACTIONS}_${userId}`,
-        JSON.stringify([])
-      );
-      window.localStorage.setItem(
-        `${STORAGE_KEYS.BUDGET}_${userId}`,
-        JSON.stringify(0)
-      );
+      if (userId) {
+        window.localStorage.setItem(
+          `${STORAGE_KEYS.TRANSACTIONS}_${userId}`,
+          JSON.stringify([])
+        );
+        window.localStorage.setItem(
+          `${STORAGE_KEYS.BUDGET}_${userId}`,
+          JSON.stringify(0)
+        );
+      }
+
+      // Also clear any legacy / demo / un-prefixed keys so nothing comes back
+      const keysToRemove = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (
+          key &&
+          (key.startsWith(STORAGE_KEYS.TRANSACTIONS) ||
+            key.startsWith(STORAGE_KEYS.BUDGET) ||
+            key.includes('transactions') ||
+            key.includes('budget'))
+        ) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((key) => window.localStorage.removeItem(key));
     } catch {
       setStorageError('Unable to reset browser storage.');
     }
