@@ -3,27 +3,80 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f4f7f4;
-  --bg-card: #ffffff;
-  --bg-mint-soft: #eaf5e6;
-  --border-subtle: #dce7dc;
-  --accent-forest: #1b4332;
-  --accent-lime: #9ee870;
+  --bg-canvas: #eef2ff;
+  --glass-bg: rgba(255, 255, 255, 0.68);
+  --glass-bg-strong: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 12px 32px -8px rgba(30, 41, 59, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --accent-primary: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.14);
+  --accent-glow: rgba(99, 102, 241, 0.35);
+  --accent-dark-text: #a5b4fc;
 }
 
 .dark {
-  --bg-canvas: #0b120e;
-  --bg-card: #121c16;
-  --bg-mint-soft: #172b1f;
-  --border-subtle: #1e2e24;
-  --accent-forest: #245741;
-  --accent-lime: #9ee870;
+  --bg-canvas: #090d16;
+  --glass-bg: rgba(17, 24, 39, 0.62);
+  --glass-bg-strong: rgba(17, 24, 39, 0.82);
+  --glass-border: rgba(148, 163, 184, 0.16);
+  --glass-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 @layer base {
   body {
     background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(at 12% 8%, var(--accent-soft) 0px, transparent 45%),
+      radial-gradient(at 88% 15%, rgba(6, 182, 212, 0.14) 0px, transparent 45%),
+      radial-gradient(at 50% 95%, rgba(168, 85, 247, 0.1) 0px, transparent 50%);
+    background-attachment: fixed;
   }
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-header {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.accent-btn {
+  background-color: var(--accent-primary);
+  box-shadow: 0 8px 20px -6px var(--accent-glow);
+}
+
+.accent-btn:hover {
+  background-color: var(--accent-hover);
+}
+
+.accent-pill {
+  background-color: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.dark .accent-pill {
+  color: var(--accent-dark-text);
+}
+
+.accent-text {
+  color: var(--accent-primary);
+}
+
+.dark .accent-text {
+  color: var(--accent-dark-text);
+}
+
+.accent-bar {
+  background: linear-gradient(90deg, var(--accent-primary), #06b6d4);
 }
 
 @keyframes flowShimmer {
