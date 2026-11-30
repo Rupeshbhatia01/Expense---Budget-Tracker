@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { BudgetProgress } from './components/BudgetProgress.jsx';
 import { EditTransactionModal } from './components/EditTransactionModal.jsx';
 import { FilterBar } from './components/FilterBar.jsx';
@@ -10,7 +11,11 @@ import { TransactionForm } from './components/TransactionForm.jsx';
 import { TransactionList } from './components/TransactionList.jsx';
 import { useBudgetTracker } from './hooks/useBudgetTracker.js';
 import { useTheme } from './hooks/useTheme.js';
-import { downloadCsv, transactionsToCsv } from './utils/csv.js';
+import {
+  downloadCsv,
+  parseCsvToTransactions,
+  transactionsToCsv,
+} from './utils/csv.js';
 import { filterTransactions } from './utils/filters.js';
 import { calculateSummary } from './utils/finance.js';
 
@@ -36,6 +41,7 @@ export function App() {
     storageError,
     dismissStorageError,
     addTransaction,
+    importTransactions,
     updateTransaction,
     deleteTransaction,
     updateMonthlyBudget,
@@ -43,6 +49,7 @@ export function App() {
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [editingTransaction, setEditingTransaction] = useState(null);
+  const [importStatus, setImportStatus] = useState(null);
   const addTitleInputRef = useRef(null);
 
   const summary = useMemo(
@@ -76,11 +83,30 @@ export function App() {
     downloadCsv(csv, `expense-tracker-${suffix}-${today}.csv`);
   };
 
+  const handleImportCsv = (csvText) => {
+    const result = parseCsvToTransactions(csvText);
+    if (result.error) {
+      setImportStatus({ type: 'error', message: result.error });
+      return;
+    }
+
+    importTransactions(result.transactions);
+    const skippedNote =
+      result.skippedCount > 0
+        ? ` (${result.skippedCount} invalid row${result.skippedCount === 1 ? '' : 's'} skipped)`
+        : '';
+    setImportStatus({
+      type: 'success',
+      message: `Imported ${result.transactions.length} transaction${result.transactions.length === 1 ? '' : 's'}${skippedNote}.`,
+    });
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       <Header
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        onImportCsv={handleImportCsv}
         onExportCsv={handleExportCsv}
         hasTransactions={filteredTransactions.length > 0}
         isFiltered={hasActiveFilters}
@@ -94,6 +120,40 @@ export function App() {
             message={storageError}
             onDismiss={dismissStorageError}
           />
+
+          {importStatus && (
+            <div
+              role={importStatus.type === 'error' ? 'alert' : 'status'}
+              className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
+                importStatus.type === 'error'
+                  ? 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
+                  : 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                {importStatus.type === 'error' ? (
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <p>{importStatus.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportStatus(null)}
+                aria-label="Dismiss import notification"
+                className="rounded-md p-1 transition hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
           <SummaryCards
             netBalance={summary.netBalance}

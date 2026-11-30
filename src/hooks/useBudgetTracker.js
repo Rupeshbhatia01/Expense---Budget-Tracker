@@ -60,6 +60,7 @@ function generateId() {
  *   storageError: string | null,
  *   dismissStorageError: () => void,
  *   addTransaction: (input: Omit<import('../utils/finance.js').Transaction, 'id'>) => void,
+ *   importTransactions: (items: Omit<import('../utils/finance.js').Transaction, 'id'>[]) => void,
  *   updateTransaction: (id: string, updates: Omit<import('../utils/finance.js').Transaction, 'id'>) => void,
  *   deleteTransaction: (id: string) => void,
  *   updateMonthlyBudget: (newBudget: number) => void
@@ -104,6 +105,22 @@ export function useBudgetTracker() {
         type: input.type,
       };
       setTransactions((prev) => [newTx, ...prev]);
+    },
+    [setTransactions]
+  );
+
+  const importTransactions = useCallback(
+    (items) => {
+      if (!Array.isArray(items) || items.length === 0) return;
+      const newEntries = items.map((item) => ({
+        id: generateId(),
+        title: item.title.trim(),
+        amount: roundCurrency(Number(item.amount)),
+        category: item.category,
+        date: item.date,
+        type: item.type,
+      }));
+      setTransactions((prev) => [...newEntries, ...prev]);
     },
     [setTransactions]
   );
@@ -155,6 +172,7 @@ export function useBudgetTracker() {
     storageError,
     dismissStorageError,
     addTransaction,
+    importTransactions,
     updateTransaction,
     deleteTransaction,
     updateMonthlyBudget,
