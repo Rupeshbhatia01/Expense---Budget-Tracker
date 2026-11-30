@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { STORAGE_KEYS } from '../constants/budget.js';
 
 const USERS_STORAGE_KEY = 'ebt_registered_users_v1';
 const SESSION_STORAGE_KEY = 'ebt_active_session_v1';
@@ -15,8 +16,28 @@ const SHARED_GUEST_ACCOUNT = {
   email: 'guest@ledgerflow.app',
   password: 'Guest@1234',
   role: 'user',
+  isFreshGuest: true,
   createdAt: '2026-01-01T00:00:00.000Z',
 };
+
+function clearPreviousGuestData() {
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (
+        key &&
+        (key.startsWith(`${STORAGE_KEYS.TRANSACTIONS}_shared_guest_`) ||
+          key.startsWith(`${STORAGE_KEYS.BUDGET}_shared_guest_`))
+      ) {
+        keysToRemove.push(key);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 function readUsers() {
   try {
@@ -24,7 +45,6 @@ function readUsers() {
     const parsed = raw ? JSON.parse(raw) : [];
     const list = Array.isArray(parsed) ? parsed : [];
 
-    // Pre-provision the shared general account on every phone, laptop, and browser
     const hasGuest = list.some(
       (u) => u.email?.toLowerCase() === SHARED_GUEST_ACCOUNT.email
     );
@@ -50,12 +70,16 @@ function sanitizeSessionUser(user) {
     user.role === 'super_admin' ||
     (Boolean(SUPER_ADMIN_EMAIL) && email === SUPER_ADMIN_EMAIL);
 
+  const isFreshGuest =
+    Boolean(user.isFreshGuest) || email === SHARED_GUEST_ACCOUNT.email;
+
   return {
-    id: user.id,
+    id: isFreshGuest ? `shared_guest_${Date.now()}` : user.id,
     name: user.name,
     email: user.email,
     role: isSuperAdmin ? 'super_admin' : 'user',
     isSuperAdmin,
+    isFreshGuest,
     isDemo: Boolean(user.isDemo),
   };
 }
@@ -66,7 +90,7 @@ export function useAuth() {
       readUsers();
       const rawSession = window.localStorage.getItem(SESSION_STORAGE_KEY);
       if (!rawSession) return null;
-      return sanitizeSessionUser(JSON.parse(rawSession));
+      return JSON.parse(rawSession);
     } catch {
       return null;
     }
@@ -136,6 +160,10 @@ export function useAuth() {
       return { ok: false, error: 'Incorrect password. Please try again.' };
     }
 
+    if (cleanEmail === SHARED_GUEST_ACCOUNT.email) {
+      clearPreviousGuestData();
+    }
+
     setUser(sanitizeSessionUser(found));
     return { ok: true };
   }, []);
@@ -153,6 +181,7 @@ export function useAuth() {
   }, []);
 
   const signOut = useCallback(() => {
+    clearPreviousGuestData();
     setUser(null);
   }, []);
 
