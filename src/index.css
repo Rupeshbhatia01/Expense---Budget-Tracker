@@ -2,23 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  html {
-    scroll-behavior: smooth;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-  }
-
-  body {
-    overflow-x: hidden;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
 @keyframes flowShimmer {
   0% {
     transform: translateX(-100%);
@@ -29,5 +12,5 @@
 }
 
 .animate-flow-shimmer {
-  animation: flowShimmer 2.6s infinite linear;
+  animation: flowShimmer 3.2s infinite ease-in-out;
 }
