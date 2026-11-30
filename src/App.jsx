@@ -96,7 +96,7 @@ const EXPENSE_CATS = [
   'Other',
 ];
 
-const INCOME_CATS = ['Salary', 'Freelance', 'Business', 'Investments', 'Other'];
+const INCOME_CATS = ['Salary', 'Cash Received', 'Freelance', 'Business', 'Investments', 'Other'];
 
 function roundMoney(num) {
   return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
@@ -438,6 +438,15 @@ export function App() {
   const [monthlyBudget, setMonthlyBudget] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  // Edit transaction state (supports editing received cash/income or expenses, plus quick return deduction)
+  const [editingTxId, setEditingTxId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [editReturnAmount, setEditReturnAmount] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [editError, setEditError] = useState('');
+
   useEffect(() => {
     if (!user?.id) {
       setTransactions([]);
@@ -530,11 +539,85 @@ export function App() {
     setCustomCategory('');
   };
 
+  const startEditingTx = (tx) => {
+    setEditingTxId(tx.id);
+    setEditTitle(tx.title);
+    setEditAmount(String(tx.amount));
+    setEditReturnAmount('');
+    setEditCategory(tx.category);
+    setEditDate(tx.date || new Date().toISOString().slice(0, 10));
+    setEditError('');
+  };
+
+  const cancelEditingTx = () => {
+    setEditingTxId(null);
+    setEditError('');
+    setEditReturnAmount('');
+  };
+
+  const handleApplyReturnDeduction = () => {
+    setEditError('');
+    const current = roundMoney(editAmount);
+    const returned = roundMoney(editReturnAmount);
+    if (!Number.isFinite(returned) || returned <= 0) {
+      setEditError('Enter a valid amount to return/deduct.');
+      return;
+    }
+    if (returned > current) {
+      setEditError('Returned amount cannot exceed the received amount.');
+      return;
+    }
+    const updated = roundMoney(current - returned);
+    setEditAmount(String(updated));
+    setEditReturnAmount('');
+    if (!editTitle.includes('(adjusted)')) {
+      setEditTitle(`${editTitle.trim()} (adjusted)`);
+    }
+  };
+
+  const handleSaveEditedTx = (e, txId) => {
+    e.preventDefault();
+    setEditError('');
+    const cleanTitle = editTitle.trim();
+    const finalAmt = roundMoney(editAmount);
+    const cleanCat = editCategory.trim();
+
+    if (!cleanTitle) {
+      setEditError('Title cannot be empty.');
+      return;
+    }
+    if (!Number.isFinite(finalAmt) || finalAmt < 0) {
+      setEditError('Amount must be 0 or greater.');
+      return;
+    }
+    if (!cleanCat) {
+      setEditError('Category cannot be empty.');
+      return;
+    }
+
+    setTransactions((prev) =>
+      prev.map((item) =>
+        item.id === txId
+          ? {
+              ...item,
+              title: cleanTitle,
+              amount: finalAmt,
+              category: cleanCat,
+              date: editDate || item.date,
+            }
+          : item
+      )
+    );
+    setEditingTxId(null);
+    setEditReturnAmount('');
+  };
+
   const handleResetAll = () => {
     setTransactions([]);
     setMonthlyBudget(0);
     setEditingBudget(false);
     setDraftBudget('');
+    setEditingTxId(null);
     setConfirmReset(false);
     if (user?.id) {
       try {
@@ -546,7 +629,7 @@ export function App() {
     }
   };
 
-  // Exact integer-paise calculation for Income, Expenses, Net Balance & Remaining Budget
+  // Net Balance = Monthly Budget - Total Expenses
   const totals = useMemo(() => {
     let incomePaise = 0;
     let expensePaise = 0;
@@ -558,8 +641,8 @@ export function App() {
     const budgetPaise = Math.round((Number(monthlyBudget) || 0) * 100);
     const income = incomePaise / 100;
     const expense = expensePaise / 100;
-    const netBalance = (incomePaise - expensePaise) / 100;
     const remaining = (budgetPaise - expensePaise) / 100;
+    const netBalance = remaining;
     const pct =
       budgetPaise > 0
         ? Math.round(((expensePaise / budgetPaise) * 100 + Number.EPSILON) * 10) / 10
@@ -865,6 +948,7 @@ export function App() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         {/* Summary Cards */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {/* Net Balance = Monthly Budget - Total Expenses */}
           <div
             style={{
               background: 'linear-gradient(135deg, var(--accent-primary), #0f172a)',
@@ -878,14 +962,14 @@ export function App() {
                 <Wallet className="h-4 w-4" /> Net Balance
               </span>
               <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
-                {totals.netBalance < 0 ? 'Deficit' : 'Available'}
+                {monthlyBudget <= 0 ? 'No Budget' : totals.netBalance < 0 ? 'Over Limit' : 'Available'}
               </span>
             </div>
             <p className="relative mt-4 text-2xl font-bold tabular-nums sm:text-[28px]">
               {formatINR(totals.netBalance)}
             </p>
-            <p className="relative mt-1 text-[11px] text-white/75 tabular-nums">
-              Income ({formatINR(totals.income)}) − Expenses ({formatINR(totals.expense)})
+            <p className="relative mt-1 text-[11px] text-white/80 tabular-nums">
+              Budget ({formatINR(monthlyBudget)}) − Expenses ({formatINR(totals.expense)})
             </p>
           </div>
 
@@ -895,14 +979,14 @@ export function App() {
                 <ArrowUpRight className="h-4 w-4 text-sky-600 dark:text-sky-400" /> Total Income
               </span>
               <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                ↗ Inflow
+                ↗ Received
               </span>
             </div>
             <p className="mt-4 text-2xl font-bold text-sky-700 tabular-nums dark:text-sky-300 sm:text-[28px]">
               {formatINR(totals.income)}
             </p>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              Total credited inflows
+              Total received cash &amp; inflows
             </p>
           </div>
 
@@ -1077,7 +1161,7 @@ export function App() {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Groceries or Salary"
+                  placeholder={isIncomeTab ? 'e.g., Cash Received from Management' : 'e.g., Groceries or Water Cans'}
                   className="glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
@@ -1174,7 +1258,12 @@ export function App() {
 
           <section className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-8">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold">Transactions</h2>
+              <div>
+                <h2 className="text-base font-semibold">Transactions</h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Click the pencil icon on any entry to edit or deduct returned cash
+                </p>
+              </div>
               <span className="accent-pill rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums">
                 {transactions.length} entries
               </span>
@@ -1202,6 +1291,136 @@ export function App() {
               <ul className="space-y-2.5">
                 {transactions.map((tx) => {
                   const inc = tx.type === 'income';
+                  const isEditingThis = editingTxId === tx.id;
+
+                  if (isEditingThis) {
+                    return (
+                      <li key={tx.id} className="glass-panel animate-card-enter rounded-2xl p-4">
+                        <form onSubmit={(e) => handleSaveEditedTx(e, tx.id)} className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="accent-pill rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                              Editing {inc ? 'Received Income' : 'Expense'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={cancelEditingTx}
+                              aria-label="Cancel editing"
+                              className="rounded-lg p-1 text-slate-500 hover:bg-black/5 dark:hover:bg-white/10"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                            <div className="sm:col-span-2">
+                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                Title / Note
+                              </label>
+                              <input
+                                type="text"
+                                value={editTitle}
+                                onChange={(e) => setEditTitle(e.target.value)}
+                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                Updated Amount (INR)
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={editAmount}
+                                onChange={(e) => setEditAmount(e.target.value)}
+                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs tabular-nums"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Quick Return / Give-Back Deductor for Received Cash */}
+                          {inc && (
+                            <div className="neu-inset rounded-xl p-2.5">
+                              <span className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                                Returned / Given Back Cash (Optional)
+                              </span>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                                Received {formatINR(tx.amount)}? Enter how much you gave back (e.g. 3000) to deduct it automatically.
+                              </p>
+                              <div className="mt-2 flex items-center gap-2">
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="0.01"
+                                  value={editReturnAmount}
+                                  onChange={(e) => setEditReturnAmount(e.target.value)}
+                                  placeholder="Amount given back (e.g. 3000)"
+                                  className="glass-input flex-1 rounded-xl px-2.5 py-1.5 text-xs tabular-nums"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={handleApplyReturnDeduction}
+                                  className="accent-pill rounded-xl px-3 py-1.5 text-xs font-semibold transition hover:opacity-85"
+                                >
+                                  Deduct Returned
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                Category
+                              </label>
+                              <input
+                                type="text"
+                                value={editCategory}
+                                onChange={(e) => setEditCategory(e.target.value)}
+                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                Date
+                              </label>
+                              <input
+                                type="date"
+                                value={editDate}
+                                onChange={(e) => setEditDate(e.target.value)}
+                                className="glass-input mt-1 w-full rounded-xl px-3 py-1.5 text-xs tabular-nums"
+                              />
+                            </div>
+                          </div>
+
+                          {editError && (
+                            <p className="rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                              {editError}
+                            </p>
+                          )}
+
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={cancelEditingTx}
+                              className="glass-panel rounded-xl px-3 py-1.5 text-xs font-medium"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="accent-btn inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-semibold"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                              <span>Save Changes</span>
+                            </button>
+                          </div>
+                        </form>
+                      </li>
+                    );
+                  }
+
                   return (
                     <li
                       key={tx.id}
@@ -1217,7 +1436,7 @@ export function App() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5">
                         <span
                           className={`text-sm font-bold tabular-nums ${
                             inc ? 'text-sky-700 dark:text-sky-300' : 'text-rose-600 dark:text-rose-400'
@@ -1228,8 +1447,18 @@ export function App() {
                         </span>
                         <button
                           type="button"
+                          onClick={() => startEditingTx(tx)}
+                          aria-label={`Edit ${tx.title}`}
+                          title="Edit or adjust amount"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setTransactions((prev) => prev.filter((item) => item.id !== tx.id))}
                           aria-label={`Delete ${tx.title}`}
+                          title="Delete entry"
                           className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
