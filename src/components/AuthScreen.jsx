@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Eye,
@@ -7,6 +7,8 @@ import {
   Moon,
   KeyRound,
   Sparkles,
+  Palette,
+  X,
 } from 'lucide-react';
 
 const SHARED_CREDENTIALS = {
@@ -19,13 +21,14 @@ function BrandMark() {
     <div className="group relative flex h-10 w-10 items-center justify-center animate-logo-float">
       <span
         aria-hidden="true"
-        className="animate-aura-pulse pointer-events-none absolute inset-0 rounded-xl bg-[#9EE870]/45 blur-md dark:bg-[#9EE870]/25"
+        style={{ backgroundColor: 'var(--accent-glow)' }}
+        className="animate-aura-pulse pointer-events-none absolute inset-0 rounded-xl blur-md"
       />
-      <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#B9DFB0] bg-gradient-to-br from-[#EAF5E6] via-white to-[#DCE7DC] shadow-sm transition-transform duration-300 group-hover:scale-105 dark:border-[#2B543B] dark:from-[#183323] dark:via-[#121C16] dark:to-[#0F1913]">
+      <div className="glass-panel relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-105">
         <svg
           viewBox="0 0 24 24"
           fill="none"
-          className="h-5 w-5 text-[#1B4332] dark:text-[#9EE870]"
+          className="accent-text h-5 w-5"
           aria-hidden="true"
         >
           <rect
@@ -52,7 +55,16 @@ function BrandMark() {
   );
 }
 
-export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
+export function AuthScreen({
+  isDark,
+  onToggleTheme,
+  accent,
+  accentPresets = [],
+  onSelectAccent,
+  onCustomAccent,
+  onSignIn,
+  onSignUp,
+}) {
   const [mode, setMode] = useState('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -60,12 +72,43 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
+  const paletteRef = useRef(null);
   const isSignUp = mode === 'signup';
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+
+    const handleOutsideClick = (event) => {
+      if (paletteRef.current && !paletteRef.current.contains(event.target)) {
+        setPaletteOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setPaletteOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [paletteOpen]);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setError('');
+  };
+
+  const handlePresetClick = (preset) => {
+    onSelectAccent?.(preset);
+    setPaletteOpen(false);
   };
 
   const handleSubmit = async (e) => {
@@ -100,76 +143,154 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#F4F7F4] px-4 py-8 text-[#14261C] transition-colors dark:bg-[#0B120E] dark:text-[#ECF3EE] sm:px-6">
-      {/* Ambient floating sage/lime glow orbs */}
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden px-4 py-8 text-slate-900 transition-colors dark:text-slate-100 sm:px-6">
+      {/* Soft floating glass ambient orbs matching the dashboard */}
       <div
         aria-hidden="true"
-        className="animate-aura-pulse pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[#9EE870]/25 blur-3xl dark:bg-[#1B4332]/35"
+        style={{ backgroundColor: 'var(--accent-glow)' }}
+        className="animate-aura-pulse pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="animate-aura-pulse pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-[#B9DFB0]/30 blur-3xl dark:bg-[#245741]/30"
+        className="animate-aura-pulse pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-sky-400/20 blur-3xl dark:bg-sky-500/15"
       />
 
-      {/* Top Bar */}
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between">
+      {/* Top Glass Header Bar */}
+      <div className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-3">
           <BrandMark />
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold tracking-tight text-[#14261C] dark:text-[#ECF3EE]">
+            <span className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               Expense &amp; Budget Tracker
             </span>
-            <span className="hidden rounded-full border border-[#B9DFB0] bg-[#EAF5E6] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#1B4332] dark:border-[#2B543B] dark:bg-[#183323] dark:text-[#9EE870] sm:inline-block">
+            <span className="accent-pill hidden rounded-full border border-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider dark:border-white/10 sm:inline-block">
               INR
             </span>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE7DC] bg-white/90 text-[#4A6154] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#B9DFB0] hover:bg-[#EAF5E6] active:scale-95 dark:border-[#243B2D] dark:bg-[#121C16] dark:text-[#9AB5A4] dark:hover:border-[#2E6B50] dark:hover:bg-[#172B1F]"
-        >
-          {isDark ? (
-            <SunMedium className="h-4 w-4 text-[#9EE870]" aria-hidden="true" />
-          ) : (
-            <Moon className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Synced Theme Color Picker Popover */}
+          <div ref={paletteRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen((prev) => !prev)}
+              aria-expanded={paletteOpen}
+              aria-label="Choose theme color"
+              title={`Theme color: ${accent?.name || 'Custom'}`}
+              className="glass-panel inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-slate-700 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 dark:text-slate-200"
+            >
+              <Palette className="accent-text h-3.5 w-3.5" aria-hidden="true" />
+              <span
+                style={{ backgroundColor: accent?.primary || '#4f46e5' }}
+                className="h-3 w-3 rounded-full ring-2 ring-white dark:ring-slate-900"
+              />
+            </button>
+
+            {paletteOpen && (
+              <div className="glass-panel animate-card-enter absolute right-0 z-30 mt-2 w-60 rounded-2xl p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                      Pick Your Color
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      {accent?.name}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaletteOpen(false)}
+                    aria-label="Close color picker"
+                    className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-1.5">
+                  {accentPresets.map((preset) => {
+                    const active = accent?.id === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handlePresetClick(preset)}
+                        title={preset.name}
+                        aria-label={preset.name}
+                        style={{ backgroundColor: preset.primary }}
+                        className={`h-6 w-6 rounded-full transition-transform duration-200 hover:scale-110 ${
+                          active
+                            ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-slate-900'
+                            : 'opacity-85 hover:opacity-100'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+
+                <label className="mt-3 flex cursor-pointer items-center justify-between rounded-xl border border-white/80 bg-white/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200">
+                  <span>Any Custom Color</span>
+                  <input
+                    type="color"
+                    value={accent?.primary || '#4f46e5'}
+                    onChange={(e) => onCustomAccent?.(e.target.value)}
+                    onBlur={() => setPaletteOpen(false)}
+                    aria-label="Pick any custom hex color"
+                    className="h-5 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="glass-panel inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 dark:text-slate-200"
+          >
+            {isDark ? (
+              <SunMedium className="h-4 w-4 text-amber-300" aria-hidden="true" />
+            ) : (
+              <Moon className="accent-text h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Main Auth Card */}
+      {/* Main Whitish Glass + Neumorphic Card */}
       <div className="relative z-10 mx-auto my-8 w-full max-w-md">
-        <div className="animate-card-enter rounded-3xl border border-[#DCE7DC] bg-white/95 p-6 shadow-xl shadow-[#1B4332]/[0.04] backdrop-blur-sm transition-all duration-300 hover:border-[#B9DFB0] dark:border-[#1E2E24] dark:bg-[#121C16]/95 dark:shadow-black/40 dark:hover:border-[#2E6B50] sm:p-8">
+        <div className="glass-panel animate-card-enter rounded-3xl p-6 transition-all duration-300 sm:p-8">
           <div className="mb-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B9DFB0] bg-[#EAF5E6] px-3 py-1 text-[11px] font-semibold text-[#1B4332] dark:border-[#2B543B] dark:bg-[#183323] dark:text-[#9EE870]">
+            <span className="accent-pill inline-flex items-center gap-1.5 rounded-full border border-white/80 px-3 py-1 text-[11px] font-semibold dark:border-white/10">
               <Sparkles className="h-3 w-3 animate-pulse" aria-hidden="true" />
               Personal Finance Workspace
             </span>
             <h1
               key={mode}
-              className="animate-card-enter mt-3 text-xl font-bold tracking-tight text-[#14261C] dark:text-[#ECF3EE] sm:text-2xl"
+              className="animate-card-enter mt-3 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-2xl"
             >
               {isSignUp ? 'Create your ledger account' : 'Welcome back'}
             </h1>
-            <p className="mt-1 text-xs text-[#4A6154] dark:text-[#8DA897] sm:text-sm">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
               {isSignUp
                 ? 'Set up a fresh workspace to track expenses, budgets, and CSV reports.'
                 : 'Sign in with your account or use the shared general credentials below.'}
             </p>
           </div>
 
-          {/* Animated Sliding Pill Tabs: Sign In / Sign Up */}
+          {/* Recessed Neumorphic Sliding Tabs: Sign In / Sign Up */}
           <div
             role="tablist"
             aria-label="Authentication mode"
-            className="relative mb-5 grid grid-cols-2 rounded-xl border border-[#DCE7DC] bg-[#F4F7F4] p-1 dark:border-[#243B2D] dark:bg-[#0F1913]"
+            className="neu-inset relative mb-5 grid grid-cols-2 rounded-2xl p-1.5"
           >
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-sm ring-1 ring-black/5 transition-transform duration-300 ease-out dark:bg-[#183323] dark:ring-[#2E6B50]/60 ${
-                isSignUp ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
+              className={`pointer-events-none absolute bottom-1.5 top-1.5 w-[calc(50%-6px)] rounded-xl bg-white shadow-md shadow-slate-900/5 transition-transform duration-300 ease-out dark:bg-slate-800 ${
+                isSignUp ? 'translate-x-[calc(100%+6px)]' : 'translate-x-0'
               }`}
             />
 
@@ -178,10 +299,10 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
               role="tab"
               aria-selected={!isSignUp}
               onClick={() => switchMode('signin')}
-              className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors duration-200 ${
+              className={`relative z-10 rounded-xl py-2 text-xs font-semibold transition-colors duration-200 ${
                 !isSignUp
-                  ? 'text-[#1B4332] dark:text-[#9EE870]'
-                  : 'text-[#5C7365] hover:text-[#14261C] dark:text-[#7D9687] dark:hover:text-[#ECF3EE]'
+                  ? 'accent-text'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               Sign In
@@ -191,10 +312,10 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
               role="tab"
               aria-selected={isSignUp}
               onClick={() => switchMode('signup')}
-              className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors duration-200 ${
+              className={`relative z-10 rounded-xl py-2 text-xs font-semibold transition-colors duration-200 ${
                 isSignUp
-                  ? 'text-[#1B4332] dark:text-[#9EE870]'
-                  : 'text-[#5C7365] hover:text-[#14261C] dark:text-[#7D9687] dark:hover:text-[#ECF3EE]'
+                  ? 'accent-text'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               Sign Up
@@ -204,7 +325,7 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
           {error && (
             <div
               role="alert"
-              className="animate-card-enter mb-4 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-300"
+              className="animate-card-enter mb-4 rounded-xl border border-rose-300 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/60 dark:text-rose-300"
             >
               {error}
             </div>
@@ -215,7 +336,7 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
               <div className="animate-card-enter">
                 <label
                   htmlFor="auth-name"
-                  className="block text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
                 >
                   Full Name
                 </label>
@@ -226,7 +347,7 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your Name"
-                  className="mt-1.5 w-full rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/70 px-3 py-2.5 text-sm text-[#14261C] placeholder:text-[#7D9687] transition-all duration-200 hover:border-[#B9DFB0] focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#243B2D] dark:bg-[#0F1913] dark:text-[#ECF3EE] dark:placeholder:text-[#5C7365] dark:hover:border-[#2E6B50] dark:focus:border-[#9EE870]"
+                  className="glass-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
               </div>
             )}
@@ -234,7 +355,7 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
             <div>
               <label
                 htmlFor="auth-email"
-                className="block text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
                 Email Address
               </label>
@@ -245,14 +366,14 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="mt-1.5 w-full rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/70 px-3 py-2.5 text-sm text-[#14261C] placeholder:text-[#7D9687] transition-all duration-200 hover:border-[#B9DFB0] focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#243B2D] dark:bg-[#0F1913] dark:text-[#ECF3EE] dark:placeholder:text-[#5C7365] dark:hover:border-[#2E6B50] dark:focus:border-[#9EE870]"
+                className="glass-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
 
             <div>
               <label
                 htmlFor="auth-password"
-                className="block text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
                 Password
               </label>
@@ -264,13 +385,13 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={isSignUp ? 'Min. 6 characters' : 'Enter your password'}
-                  className="w-full rounded-xl border border-[#DCE7DC] bg-[#F4F7F4]/70 py-2.5 pl-3 pr-10 text-sm text-[#14261C] placeholder:text-[#7D9687] transition-all duration-200 hover:border-[#B9DFB0] focus:border-[#1B4332] focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/25 dark:border-[#243B2D] dark:bg-[#0F1913] dark:text-[#ECF3EE] dark:placeholder:text-[#5C7365] dark:hover:border-[#2E6B50] dark:focus:border-[#9EE870]"
+                  className="glass-input w-full rounded-xl py-2.5 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#5C7365] transition hover:bg-[#EAF5E6] hover:text-[#1B4332] dark:text-[#7D9687] dark:hover:bg-[#172B1F] dark:hover:text-[#9EE870]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 transition hover:bg-white/80 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -281,15 +402,14 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
               </div>
             </div>
 
-            {/* Primary Forest-Green CTA with Shimmer & Arrow Slide */}
             <button
               type="submit"
               disabled={isSubmitting}
-              className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#1B4332] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#143326] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] disabled:opacity-60 dark:bg-[#9EE870] dark:text-[#0B120E] dark:hover:bg-[#89DB56]"
+              className="accent-btn group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-60"
             >
               <span
                 aria-hidden="true"
-                className="animate-flow-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent"
+                className="animate-flow-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
               />
               <span className="relative">
                 {isSignUp ? 'Create Account' : 'Sign In'}
@@ -302,35 +422,35 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
           </form>
 
           <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[#DCE7DC] dark:bg-[#1E2E24]" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[#5C7365] dark:text-[#7D9687]">
+            <div className="h-px flex-1 bg-slate-200/90 dark:bg-slate-700/70" />
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
               or general access
             </span>
-            <div className="h-px flex-1 bg-[#DCE7DC] dark:bg-[#1E2E24]" />
+            <div className="h-px flex-1 bg-slate-200/90 dark:bg-slate-700/70" />
           </div>
 
-          {/* Interactive Shared Guest Credentials Box */}
+          {/* Soft Neumorphic + Frosted Glass Guest Access Card */}
           <button
             type="button"
             disabled={isSubmitting}
             onClick={handleSharedLogin}
-            className="group flex w-full flex-col items-center justify-center gap-1 rounded-2xl border border-[#DCE7DC] bg-[#F4F7F4]/80 px-4 py-3 text-center transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1B4332]/40 hover:bg-[#EAF5E6] hover:shadow-sm active:translate-y-0 active:scale-[0.99] dark:border-[#243B2D] dark:bg-[#0F1913] dark:hover:border-[#9EE870]/40 dark:hover:bg-[#172B1F]"
+            className="glass-panel group flex w-full flex-col items-center justify-center gap-1 rounded-2xl px-4 py-3.5 text-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
           >
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14261C] dark:text-[#ECF3EE]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
               <KeyRound
-                className="h-3.5 w-3.5 text-[#1B4332] transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 dark:text-[#9EE870]"
+                className="accent-text h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110"
                 aria-hidden="true"
               />
               <span>Sign In with Shared General Account</span>
             </span>
-            <span className="text-[11px] text-[#4A6154] dark:text-[#8DA897]">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               {SHARED_CREDENTIALS.email} · {SHARED_CREDENTIALS.password}
             </span>
           </button>
         </div>
       </div>
 
-      <p className="relative z-10 text-center text-xs text-[#5C7365] dark:text-[#7D9687]">
+      <p className="relative z-10 text-center text-xs text-slate-500 dark:text-slate-400">
         Starts with a clean ₹0.00 workspace on every new general login.
       </p>
     </div>
