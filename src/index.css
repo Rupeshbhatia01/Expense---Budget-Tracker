@@ -64,6 +64,26 @@
   }
 }
 
+@keyframes cardEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes softBob {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
 .animate-flow-shimmer {
   animation: flowShimmer 3.2s infinite ease-in-out;
 }
@@ -80,4 +100,24 @@
   stroke-dasharray: 48;
   stroke-dashoffset: 0;
   animation: trendGlint 3.6s ease-in-out infinite;
+}
+
+.animate-card-enter {
+  animation: cardEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-delay-1 {
+  animation-delay: 60ms;
+}
+
+.animate-card-delay-2 {
+  animation-delay: 130ms;
+}
+
+.animate-card-delay-3 {
+  animation-delay: 200ms;
+}
+
+.animate-soft-bob {
+  animation: softBob 3s ease-in-out infinite;
 }
