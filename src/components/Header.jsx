@@ -7,6 +7,7 @@ import {
   LogOut,
   RotateCcw,
   Palette,
+  X,
 } from 'lucide-react';
 
 function BrandMark() {
@@ -224,17 +225,28 @@ export function Header({
             </button>
 
             {paletteOpen && (
-              <div className="glass-panel animate-card-enter absolute right-0 z-30 mt-2 w-56 rounded-2xl p-3.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                    Pick Your Color
-                  </span>
-                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                    {accent?.name}
-                  </span>
+              <div className="glass-panel animate-card-enter absolute right-0 z-30 mt-2 w-60 rounded-2xl p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                      Pick Your Color
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                      {accent?.name}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setPaletteOpen(false)}
+                    aria-label="Close color picker"
+                    className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between gap-1.5">
+                <div className="mt-3 flex items-center justify-between gap-1.5">
                   {accentPresets.map((preset) => {
                     const active = accent?.id === preset.id;
                     return (
@@ -306,4 +318,15 @@ export function Header({
                 onClick={onSignOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className="glass-panel inline-
+                className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-200 dark:hover:text-rose-400"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
