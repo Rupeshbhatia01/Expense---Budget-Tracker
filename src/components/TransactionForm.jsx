@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { PlusCircle, Save } from 'lucide-react';
+import { Plus, Check } from 'lucide-react';
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -7,11 +7,6 @@ import {
 } from '../constants/budget.js';
 import { validateTransactionInput } from '../utils/validation.js';
 
-/**
- * Returns today's local date in YYYY-MM-DD format.
- *
- * @returns {string} ISO date string.
- */
 function getTodayIsoDate() {
   const now = new Date();
   const year = now.getFullYear();
@@ -20,17 +15,6 @@ function getTodayIsoDate() {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Reusable form for adding a new transaction or editing an existing one.
- *
- * @param {Object} props
- * @param {(data: Omit<import('../utils/finance.js').Transaction, 'id'>) => void} props.onSubmit - Submit handler called with validated transaction data.
- * @param {import('../utils/finance.js').Transaction | null} [props.initialValues=null] - Existing transaction when editing.
- * @param {() => void} [props.onCancel] - Optional cancel callback (shown in edit mode).
- * @param {import('react').RefObject<HTMLInputElement>} [props.titleInputRef] - Optional ref for focusing the title input.
- * @param {string} [props.idPrefix='tx'] - Prefix for input IDs to prevent duplicate IDs when mounted twice.
- * @returns {JSX.Element} Transaction form element.
- */
 export function TransactionForm({
   onSubmit,
   initialValues = null,
@@ -121,36 +105,50 @@ export function TransactionForm({
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
-        <span className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+        <span className="block text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
           Transaction Type
         </span>
         <div
           role="group"
           aria-label="Transaction type"
-          className="mt-1.5 grid grid-cols-2 gap-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+          className="mt-1.5 grid grid-cols-2 gap-1.5 rounded-lg border border-zinc-200/80 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900"
         >
           <button
             type="button"
             onClick={() => handleTypeChange(TRANSACTION_TYPES.EXPENSE)}
             aria-pressed={type === TRANSACTION_TYPES.EXPENSE}
-            className={`rounded-md py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+            className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
               type === TRANSACTION_TYPES.EXPENSE
-                ? 'bg-white text-rose-600 shadow-sm dark:bg-slate-900 dark:text-rose-400'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-white text-rose-600 shadow-sm dark:bg-[#18181B] dark:text-rose-400'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
           >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                type === TRANSACTION_TYPES.EXPENSE
+                  ? 'bg-rose-500'
+                  : 'bg-transparent'
+              }`}
+            />
             Expense
           </button>
           <button
             type="button"
             onClick={() => handleTypeChange(TRANSACTION_TYPES.INCOME)}
             aria-pressed={type === TRANSACTION_TYPES.INCOME}
-            className={`rounded-md py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+            className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
               type === TRANSACTION_TYPES.INCOME
-                ? 'bg-white text-emerald-600 shadow-sm dark:bg-slate-900 dark:text-emerald-400'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                ? 'bg-white text-emerald-600 shadow-sm dark:bg-[#18181B] dark:text-emerald-400'
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
             }`}
           >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                type === TRANSACTION_TYPES.INCOME
+                  ? 'bg-emerald-500'
+                  : 'bg-transparent'
+              }`}
+            />
             Income
           </button>
         </div>
@@ -159,7 +157,7 @@ export function TransactionForm({
       <div>
         <label
           htmlFor={`${idPrefix}-title`}
-          className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
         >
           Title
         </label>
@@ -172,10 +170,10 @@ export function TransactionForm({
             setTitle(e.target.value);
             clearFieldError('title');
           }}
-          placeholder="e.g., Grocery shopping"
+          placeholder="e.g., 20L Water Can or Salary"
           aria-invalid={Boolean(errors.title)}
           aria-describedby={errors.title ? `${idPrefix}-title-error` : undefined}
-          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+          className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
         />
         {errors.title && (
           <p
@@ -188,11 +186,11 @@ export function TransactionForm({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div>
           <label
             htmlFor={`${idPrefix}-amount`}
-            className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
           >
             Amount (INR)
           </label>
@@ -211,7 +209,7 @@ export function TransactionForm({
             aria-describedby={
               errors.amount ? `${idPrefix}-amount-error` : undefined
             }
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 tabular-nums placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
           />
           {errors.amount && (
             <p
@@ -227,7 +225,7 @@ export function TransactionForm({
         <div>
           <label
             htmlFor={`${idPrefix}-date`}
-            className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+            className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
           >
             Date
           </label>
@@ -243,7 +241,7 @@ export function TransactionForm({
             aria-describedby={
               errors.date ? `${idPrefix}-date-error` : undefined
             }
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 tabular-nums transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
           />
           {errors.date && (
             <p
@@ -260,7 +258,7 @@ export function TransactionForm({
       <div>
         <label
           htmlFor={`${idPrefix}-category`}
-          className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
         >
           Category
         </label>
@@ -271,56 +269,4 @@ export function TransactionForm({
             setCategory(e.target.value);
             clearFieldError('category');
           }}
-          aria-invalid={Boolean(errors.category)}
-          aria-describedby={
-            errors.category ? `${idPrefix}-category-error` : undefined
-          }
-          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-        >
-          {availableCategories.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
-        {errors.category && (
-          <p
-            id={`${idPrefix}-category-error`}
-            role="alert"
-            className="mt-1 text-xs text-rose-600 dark:text-rose-400"
-          >
-            {errors.category}
-          </p>
-        )}
-      </div>
-
-      <div className="flex items-center justify-end gap-2 pt-1">
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:focus-visible:ring-offset-slate-900"
-          >
-            Cancel
-          </button>
-        )}
-        <button
-          type="submit"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:bg-indigo-500 dark:hover:bg-indigo-600 dark:focus-visible:ring-offset-slate-900 sm:w-auto sm:flex-1"
-        >
-          {isEditMode ? (
-            <>
-              <Save className="h-4 w-4" aria-hidden="true" />
-              <span>Save Changes</span>
-            </>
-          ) : (
-            <>
-              <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Add Transaction</span>
-            </>
-          )}
-        </button>
-      </div>
-    </form>
-  );
-}
+          aria-
