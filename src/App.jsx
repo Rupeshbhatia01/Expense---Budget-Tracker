@@ -12,6 +12,7 @@ import { TransactionForm } from './components/TransactionForm.jsx';
 import { TransactionList } from './components/TransactionList.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { useBudgetTracker } from './hooks/useBudgetTracker.js';
+import { ProductAnalytics } from './components/ProductAnalytics.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import {
   downloadCsv,
