@@ -1,7 +1,12 @@
 import { useState } from 'react';
-import { ArrowRight, Eye, EyeOff, SunMedium, Moon, Sparkles } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, SunMedium, Moon, KeyRound } from 'lucide-react';
 
-export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp, onSignInDemo }) {
+const SHARED_CREDENTIALS = {
+  email: 'guest@ledgerflow.app',
+  password: 'Guest@1234',
+};
+
+export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp }) {
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -29,6 +34,22 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp, onSignIn
 
       if (!res.ok) {
         setError(res.error || 'Authentication failed.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSharedLogin = async () => {
+    setError('');
+    setIsSubmitting(true);
+    try {
+      const res = await onSignIn(SHARED_CREDENTIALS);
+      if (!res.ok) {
+        setError(
+          res.error ||
+            'Shared account not initialized yet. Please sign up with guest@ledgerflow.app once.'
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -98,7 +119,7 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp, onSignIn
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 sm:text-sm">
               {isSignUp
                 ? 'Set up a private workspace to track expenses, budgets, and CSV reports.'
-                : 'Sign in to access your saved transactions and monthly budget limits.'}
+                : 'Sign in with your account or use the shared general credentials below.'}
             </p>
           </div>
 
@@ -152,7 +173,7 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp, onSignIn
                   autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Rupesh Bhatia"
+                  placeholder="Your Name"
                   className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
                 />
               </div>
@@ -171,7 +192,7 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp, onSignIn
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="rupesh@example.com"
+                placeholder="you@example.com"
                 className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
               />
             </div>
@@ -221,24 +242,30 @@ export function AuthScreen({ isDark, onToggleTheme, onSignIn, onSignUp, onSignIn
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
             <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-              or
+              or general access
             </span>
             <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
           </div>
 
           <button
             type="button"
-            onClick={onSignInDemo}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-semibold text-zinc-700 transition hover:border-emerald-500/40 hover:bg-emerald-500/5 hover:text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-emerald-500/40 dark:hover:text-emerald-400"
+            disabled={isSubmitting}
+            onClick={handleSharedLogin}
+            className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-left transition hover:border-emerald-500/40 hover:bg-emerald-500/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-500/40"
           >
-            <Sparkles className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
-            <span>Continue with Demo Workspace</span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+              <KeyRound className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+              <span>Sign In with Shared General Account</span>
+            </span>
+            <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              {SHARED_CREDENTIALS.email} · {SHARED_CREDENTIALS.password}
+            </span>
           </button>
         </div>
       </div>
 
       <p className="text-center text-xs text-zinc-500 dark:text-zinc-500">
-        Your financial ledger is stored privately per account in this browser.
+        Synced securely with the central ledger database.
       </p>
     </div>
   );
