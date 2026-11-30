@@ -2,39 +2,40 @@ import { useRef } from 'react';
 import { ArrowUpFromLine, ArrowDownToLine, SunMedium, Moon } from 'lucide-react';
 
 /**
- * Custom geometric brand mark replacing generic icon-in-a-box AI templates.
+ * Custom geometric brand mark: Cashflow Pulse & Ledger Frame.
  */
 function BrandMark() {
   return (
-    <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 via-emerald-600/10 to-zinc-900 shadow-inner">
+    <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 via-emerald-600/10 to-zinc-950 shadow-sm">
       <svg
         viewBox="0 0 24 24"
         fill="none"
-        className="h-5 w-5 text-emerald-500 dark:text-emerald-400"
+        className="h-6 w-6 text-emerald-500 dark:text-emerald-400"
         aria-hidden="true"
       >
-        <path
-          d="M4 7.5L12 3L20 7.5L12 12L4 7.5Z"
+        <rect
+          x="3.5"
+          y="4.5"
+          width="17"
+          height="15"
+          rx="3.5"
           stroke="currentColor"
           strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M4 12L12 16.5L20 12"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeOpacity="0.65"
-        />
-        <path
-          d="M4 16.5L12 21L20 16.5"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
           strokeOpacity="0.35"
+        />
+        <path
+          d="M7 14.5L10.5 11L13 13.5L17 8.5"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M14 8.5H17V11.5"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </svg>
     </div>
