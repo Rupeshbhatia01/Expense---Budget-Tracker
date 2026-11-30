@@ -299,6 +299,7 @@ export function App() {
                 onFilterChange={setFilters}
                 onClearFilters={handleClearFilters}
                 hasActiveFilters={hasActiveFilters}
+                transactions={transactions}
               />
 
               <div className="mt-3">
