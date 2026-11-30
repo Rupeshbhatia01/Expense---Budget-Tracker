@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpFromLine,
   ArrowDownToLine,
@@ -71,8 +71,33 @@ export function Header({
   isFiltered,
 }) {
   const fileInputRef = useRef(null);
+  const paletteRef = useRef(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+
+    const handleOutsideClick = (event) => {
+      if (paletteRef.current && !paletteRef.current.contains(event.target)) {
+        setPaletteOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setPaletteOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [paletteOpen]);
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -88,6 +113,11 @@ export function Header({
   const handleConfirmReset = () => {
     onResetAll?.();
     setConfirmingReset(false);
+  };
+
+  const handlePresetClick = (preset) => {
+    onSelectAccent?.(preset);
+    setPaletteOpen(false);
   };
 
   return (
@@ -177,7 +207,7 @@ export function Header({
           )}
 
           {/* Greedy User Color Picker Popover */}
-          <div className="relative">
+          <div ref={paletteRef} className="relative">
             <button
               type="button"
               onClick={() => setPaletteOpen((prev) => !prev)}
@@ -194,7 +224,7 @@ export function Header({
             </button>
 
             {paletteOpen && (
-              <div className="glass-panel animate-card-enter absolute right-0 mt-2 w-56 rounded-2xl p-3.5 z-30">
+              <div className="glass-panel animate-card-enter absolute right-0 z-30 mt-2 w-56 rounded-2xl p-3.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     Pick Your Color
@@ -211,7 +241,7 @@ export function Header({
                       <button
                         key={preset.id}
                         type="button"
-                        onClick={() => onSelectAccent?.(preset)}
+                        onClick={() => handlePresetClick(preset)}
                         title={preset.name}
                         aria-label={preset.name}
                         style={{ backgroundColor: preset.primary }}
@@ -231,6 +261,7 @@ export function Header({
                     type="color"
                     value={accent?.primary || '#4f46e5'}
                     onChange={(e) => onCustomAccent?.(e.target.value)}
+                    onBlur={() => setPaletteOpen(false)}
                     aria-label="Pick any custom hex color"
                     className="h-5 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
                   />
@@ -275,15 +306,4 @@ export function Header({
                 onClick={onSignOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-200 dark:hover:text-rose-400"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </header>
-  );
-}
+                className="glass-panel inline-
