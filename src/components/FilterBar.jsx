@@ -1,97 +1,101 @@
-import { Search, RotateCcw } from 'lucide-react';
-import { ALL_CATEGORIES } from '../constants/budget.js';
+import { useMemo } from 'react';
+import { Search, X } from 'lucide-react';
 
-/**
- * Filter controls for searching transactions by text, type, and category.
- *
- * @param {Object} props
- * @param {import('../utils/filters.js').TransactionFilters} props.filters - Current filter values.
- * @param {(next: import('../utils/filters.js').TransactionFilters) => void} props.onFilterChange - Filter update callback.
- * @param {() => void} props.onClearFilters - Resets all filters to default.
- * @param {boolean} props.hasActiveFilters - Whether any filter is currently applied.
- * @returns {JSX.Element} Filter bar component.
- */
+const DEFAULT_CATEGORIES = [
+  'Food & Dining',
+  'Groceries',
+  'Utilities',
+  'Transport',
+  'Housing & Rent',
+  'Healthcare',
+  'Shopping',
+  'Entertainment',
+  'Salary',
+  'Freelance',
+  'Business',
+  'Investments',
+  'Gift / Bonus',
+  'Other',
+];
+
 export function FilterBar({
   filters,
   onFilterChange,
   onClearFilters,
   hasActiveFilters,
+  transactions = [],
 }) {
+  const categoryOptions = useMemo(() => {
+    const set = new Set(DEFAULT_CATEGORIES);
+    for (const tx of transactions) {
+      if (tx.category && tx.category.trim()) {
+        set.add(tx.category.trim());
+      }
+    }
+    return Array.from(set);
+  }, [transactions]);
+
   return (
-    <div className="space-y-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
-        <div className="relative sm:col-span-6">
-          <label htmlFor="tx-search" className="sr-only">
-            Search transactions
-          </label>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          />
-          <input
-            id="tx-search"
-            type="search"
-            value={filters.search}
-            onChange={(e) =>
-              onFilterChange({ ...filters, search: e.target.value })
-            }
-            placeholder="Search by title or category..."
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
-          />
-        </div>
-
-        <div className="sm:col-span-3">
-          <label htmlFor="tx-type-filter" className="sr-only">
-            Filter by transaction type
-          </label>
-          <select
-            id="tx-type-filter"
-            value={filters.type}
-            onChange={(e) =>
-              onFilterChange({ ...filters, type: e.target.value })
-            }
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          >
-            <option value="all">All Types</option>
-            <option value="expense">Expenses</option>
-            <option value="income">Income</option>
-          </select>
-        </div>
-
-        <div className="sm:col-span-3">
-          <label htmlFor="tx-category-filter" className="sr-only">
-            Filter by category
-          </label>
-          <select
-            id="tx-category-filter"
-            value={filters.category}
-            onChange={(e) =>
-              onFilterChange({ ...filters, category: e.target.value })
-            }
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          >
-            <option value="all">All Categories</option>
-            {ALL_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
+    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="relative flex-1">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+          aria-hidden="true"
+        />
+        <input
+          type="text"
+          value={filters.search}
+          onChange={(e) =>
+            onFilterChange((prev) => ({ ...prev, search: e.target.value }))
+          }
+          placeholder="Search by title or category..."
+          aria-label="Search transactions by title or category"
+          className="w-full rounded-lg border border-zinc-200 bg-zinc-50/70 py-2 pl-9 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+        />
       </div>
 
-      {hasActiveFilters && (
-        <div className="flex justify-end">
+      <div className="flex items-center gap-2">
+        <select
+          value={filters.type}
+          onChange={(e) =>
+            onFilterChange((prev) => ({ ...prev, type: e.target.value }))
+          }
+          aria-label="Filter by transaction type"
+          className="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs font-medium text-zinc-700 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+        >
+          <option value="all">All Types</option>
+          <option value="expense">Expenses</option>
+          <option value="income">Income</option>
+        </select>
+
+        <select
+          value={filters.category}
+          onChange={(e) =>
+            onFilterChange((prev) => ({ ...prev, category: e.target.value }))
+          }
+          aria-label="Filter by category"
+          className="rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-xs font-medium text-zinc-700 transition focus:border-emerald-500 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300 dark:focus:border-emerald-500 dark:focus:bg-zinc-900"
+        >
+          <option value="all">All Categories</option>
+          {categoryOptions.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
+
+        {hasActiveFilters && (
           <button
             type="button"
             onClick={onClearFilters}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 transition hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+            aria-label="Clear active filters"
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 px-2.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Clear filters</span>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Reset</span>
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
