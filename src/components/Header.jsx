@@ -6,23 +6,22 @@ import {
   Moon,
   LogOut,
   RotateCcw,
+  Palette,
 } from 'lucide-react';
 
 function BrandMark() {
   return (
     <div className="group relative flex h-10 w-10 items-center justify-center animate-logo-float">
-      {/* Soft glowing sage/lime aura behind the icon */}
       <span
         aria-hidden="true"
-        className="animate-aura-pulse pointer-events-none absolute inset-0 rounded-xl bg-[#9EE870]/45 blur-md dark:bg-[#9EE870]/25"
+        style={{ backgroundColor: 'var(--accent-glow)' }}
+        className="animate-aura-pulse pointer-events-none absolute inset-0 rounded-xl blur-md"
       />
-
-      {/* Rounded square container matching the app symbol */}
-      <div className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#B9DFB0] bg-gradient-to-br from-[#EAF5E6] via-white to-[#DCE7DC] shadow-sm transition-transform duration-300 group-hover:scale-105 dark:border-[#2B543B] dark:from-[#183323] dark:via-[#121C16] dark:to-[#0F1913]">
+      <div className="glass-panel relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-105">
         <svg
           viewBox="0 0 24 24"
           fill="none"
-          className="h-5 w-5 text-[#1B4332] dark:text-[#9EE870]"
+          className="accent-text h-5 w-5"
           aria-hidden="true"
         >
           <rect
@@ -60,6 +59,10 @@ export function Header({
   onSignOut,
   isDark,
   onToggleTheme,
+  accent,
+  accentPresets = [],
+  onSelectAccent,
+  onCustomAccent,
   onImportCsv,
   onExportCsv,
   onResetAll,
@@ -69,6 +72,7 @@ export function Header({
 }) {
   const fileInputRef = useRef(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -87,21 +91,21 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-20 border-b border-[#DCE7DC] bg-white/85 backdrop-blur-md dark:border-[#1E2E24] dark:bg-[#0B120E]/85">
+    <header className="glass-header sticky top-0 z-20 transition-colors">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3.5">
           <BrandMark />
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-semibold tracking-tight text-[#14261C] dark:text-[#ECF3EE] sm:text-lg">
+              <h1 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100 sm:text-lg">
                 Expense &amp; Budget Tracker
               </h1>
-              <span className="hidden rounded-full border border-[#B9DFB0] bg-[#EAF5E6] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#1B4332] dark:border-[#2B543B] dark:bg-[#183323] dark:text-[#9EE870] sm:inline-block">
+              <span className="accent-pill hidden rounded-full border border-white/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider dark:border-white/10 sm:inline-block">
                 INR
               </span>
             </div>
-            <p className="text-xs text-[#4A6154] dark:text-[#8DA897]">
-              Cashflow ledger, category analytics &amp; monthly limit control
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              Glass ledger, custom colors &amp; monthly limit control
             </p>
           </div>
         </div>
@@ -118,9 +122,9 @@ export function Header({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] px-3 py-1.5 text-xs font-medium text-[#14261C] transition hover:border-[#B9DFB0] hover:bg-[#EAF5E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#DCEAE1] dark:hover:border-[#2B543B] dark:hover:bg-[#1E3628]"
+            className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] dark:text-slate-200"
           >
-            <ArrowUpFromLine className="h-3.5 w-3.5 text-[#1B4332] dark:text-[#9EE870]" aria-hidden="true" />
+            <ArrowUpFromLine className="accent-text h-3.5 w-3.5" aria-hidden="true" />
             <span>Import CSV</span>
           </button>
 
@@ -133,9 +137,9 @@ export function Header({
                 ? 'Export filtered transactions to CSV'
                 : 'Export all transactions to CSV'
             }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] px-3 py-1.5 text-xs font-medium text-[#14261C] transition hover:border-[#B9DFB0] hover:bg-[#EAF5E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#DCEAE1] dark:hover:border-[#2B543B] dark:hover:bg-[#1E3628]"
+            className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200"
           >
-            <ArrowDownToLine className="h-3.5 w-3.5 text-[#4A6154] dark:text-[#8DA897]" aria-hidden="true" />
+            <ArrowDownToLine className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <span>{isFiltered ? 'Export Filtered' : 'Export CSV'}</span>
           </button>
 
@@ -145,46 +149,107 @@ export function Header({
               onClick={() => setConfirmingReset(true)}
               disabled={!canReset}
               title="Reset all totals, transactions, and monthly budget to ₹0.00"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] px-3 py-1.5 text-xs font-medium text-[#14261C] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#DCEAE1] dark:hover:border-rose-900/70 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+              className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:bg-rose-500/10 hover:text-rose-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-200 dark:hover:text-rose-400"
             >
               <RotateCcw className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
               <span>Reset All</span>
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-2 py-1 dark:border-rose-900/80 dark:bg-rose-950/60">
+            <div className="animate-card-enter flex items-center gap-1.5 rounded-xl border border-rose-300/80 bg-rose-500/15 px-2.5 py-1 backdrop-blur-md dark:border-rose-800/70">
               <span className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
                 Reset all to ₹0?
               </span>
               <button
                 type="button"
                 onClick={handleConfirmReset}
-                className="rounded bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-rose-500"
+                className="rounded-lg bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white transition hover:bg-rose-500"
               >
                 Yes
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmingReset(false)}
-                className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-300"
+                className="rounded-lg bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 transition hover:bg-white dark:bg-slate-900 dark:text-slate-300"
               >
                 No
               </button>
             </div>
           )}
 
-          <div className="mx-0.5 h-5 w-px bg-[#DCE7DC] dark:bg-[#1E2E24]" aria-hidden="true" />
+          {/* Greedy User Color Picker Popover */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen((prev) => !prev)}
+              aria-expanded={paletteOpen}
+              aria-label="Choose custom accent color"
+              title={`Theme color: ${accent?.name || 'Custom'}`}
+              className="glass-panel inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-slate-700 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 dark:text-slate-200"
+            >
+              <Palette className="accent-text h-3.5 w-3.5" aria-hidden="true" />
+              <span
+                style={{ backgroundColor: accent?.primary || '#4f46e5' }}
+                className="h-3 w-3 rounded-full ring-2 ring-white/80 dark:ring-slate-900"
+              />
+            </button>
+
+            {paletteOpen && (
+              <div className="glass-panel animate-card-enter absolute right-0 mt-2 w-56 rounded-2xl p-3.5 z-30">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Pick Your Color
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    {accent?.name}
+                  </span>
+                </div>
+
+                <div className="mt-2.5 flex items-center justify-between gap-1.5">
+                  {accentPresets.map((preset) => {
+                    const active = accent?.id === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => onSelectAccent?.(preset)}
+                        title={preset.name}
+                        aria-label={preset.name}
+                        style={{ backgroundColor: preset.primary }}
+                        className={`h-6 w-6 rounded-full transition-transform duration-200 hover:scale-110 ${
+                          active
+                            ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-slate-900'
+                            : 'opacity-85 hover:opacity-100'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+
+                <label className="mt-3 flex cursor-pointer items-center justify-between rounded-xl border border-white/60 bg-white/50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-white/80 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200">
+                  <span>Any Custom Color</span>
+                  <input
+                    type="color"
+                    value={accent?.primary || '#4f46e5'}
+                    onChange={(e) => onCustomAccent?.(e.target.value)}
+                    aria-label="Pick any custom hex color"
+                    className="h-5 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={isDark}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] text-[#4A6154] transition hover:bg-[#EAF5E6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9AB5A4] dark:hover:bg-[#1E3628]"
+            className="glass-panel inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-700 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 dark:text-slate-200"
           >
             {isDark ? (
-              <SunMedium className="h-4 w-4 text-[#9EE870]" aria-hidden="true" />
+              <SunMedium className="h-4 w-4 text-amber-300" aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4 text-[#1B4332]" aria-hidden="true" />
+              <Moon className="accent-text h-4 w-4" aria-hidden="true" />
             )}
           </button>
 
@@ -192,12 +257,15 @@ export function Header({
             <div className="flex items-center gap-2 pl-1">
               <div
                 title={user.email}
-                className="hidden items-center gap-2 rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] px-2.5 py-1 dark:border-[#243B2D] dark:bg-[#172B1F] md:flex"
+                className="glass-panel hidden items-center gap-2 rounded-xl px-2.5 py-1 md:flex"
               >
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1B4332] text-[10px] font-bold text-[#9EE870] dark:bg-[#9EE870] dark:text-[#0B120E]">
+                <span
+                  style={{ backgroundColor: 'var(--accent-primary)' }}
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                >
                   {getInitials(user.name)}
                 </span>
-                <span className="max-w-[110px] truncate text-xs font-medium text-[#14261C] dark:text-[#DCEAE1]">
+                <span className="max-w-[110px] truncate text-xs font-medium text-slate-800 dark:text-slate-200">
                   {user.name}
                 </span>
               </div>
@@ -207,7 +275,7 @@ export function Header({
                 onClick={onSignOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7DC] bg-[#F4F7F4] px-2.5 py-1.5 text-xs font-medium text-[#4A6154] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-[#243B2D] dark:bg-[#172B1F] dark:text-[#9AB5A4] dark:hover:border-rose-900/70 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-300 hover:bg-rose-500/10 hover:text-rose-600 dark:text-slate-200 dark:hover:text-rose-400"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Sign Out</span>
