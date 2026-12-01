@@ -1158,7 +1158,16 @@ export function App() {
   const clampedBudget = monthlyBudget > 0 ? Math.min(Math.max(totals.pct, 0), 100) : 0;
 
   return (
-    <div className="min-h-screen text-slate-900 dark:text-slate-100">
+    <div className="relative min-h-screen overflow-x-hidden text-slate-900 dark:text-slate-100">
+      <div
+        aria-hidden="true"
+        style={{ backgroundColor: 'var(--accent-glow)' }}
+        className="animate-aura-pulse pointer-events-none fixed -left-24 top-16 -z-10 h-96 w-96 rounded-full opacity-50 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="animate-aura-pulse pointer-events-none fixed -bottom-24 -right-24 -z-10 h-96 w-96 rounded-full bg-sky-400/25 blur-3xl dark:bg-sky-500/20"
+      />
       {budgetPrompt && (
         <div
           role="dialog"
