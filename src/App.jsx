@@ -158,9 +158,18 @@ function exportTransactionsCsv(transactions) {
   URL.revokeObjectURL(url);
 }
 
+function computeLeaveEndDate(startDateStr, days) {
+  if (!startDateStr) return '';
+  const d = new Date(`${startDateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return '';
+  const span = Math.max(0, Math.ceil(Number(days) || 1) - 1);
+  d.setDate(d.getDate() + span);
+  return d.toISOString().slice(0, 10);
+}
+
 function exportLeavesCsv(leaves) {
   if (!leaves.length) return;
-  const headers = ['Employee Name', 'Leave Days', 'Leave Type', 'Start Date'];
+  const headers = ['Employee Name', 'Leave Days', 'Leave Type', 'Start Date', 'Up To Date'];
   const escapeCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
   const rows = leaves.map((lv) =>
     [
@@ -168,6 +177,7 @@ function exportLeavesCsv(leaves) {
       lv.days ?? '',
       lv.type || '',
       lv.startDate || '',
+      lv.endDate || computeLeaveEndDate(lv.startDate, lv.days),
     ]
       .map(escapeCell)
       .join(',')
@@ -606,6 +616,7 @@ export function App() {
   const [leaveType, setLeaveType] = useState(LEAVE_TYPES[0]);
   const [customLeaveType, setCustomLeaveType] = useState('');
   const [leaveStartDate, setLeaveStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [leaveEndDate, setLeaveEndDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [leaveError, setLeaveError] = useState('');
 
   // Note form state
@@ -870,12 +881,14 @@ export function App() {
       setLeaveError('Please choose or enter a leave type.');
       return;
     }
+    const resolvedEndDate = leaveEndDate || computeLeaveEndDate(leaveStartDate, days);
     const newLeave = {
       id: `lv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       employee: cleanName,
       days,
       type: finalLeaveType,
       startDate: leaveStartDate,
+      endDate: resolvedEndDate,
     };
     setLeaves((prev) => [newLeave, ...prev]);
     setEmpName('');
@@ -1871,7 +1884,12 @@ export function App() {
                   step="0.5"
                   min="0.5"
                   value={leaveDays}
-                  onChange={(e) => setLeaveDays(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setLeaveDays(val);
+                    const nextEnd = computeLeaveEndDate(leaveStartDate, val);
+                    if (nextEnd) setLeaveEndDate(nextEnd);
+                  }}
                   placeholder="Days"
                   className="glass-input rounded-xl px-3 py-2 text-sm"
                 />
@@ -1909,16 +1927,35 @@ export function App() {
                   )}
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={leaveStartDate}
-                    onChange={(e) => setLeaveStartDate(e.target.value)}
-                    className="glass-input w-full rounded-xl px-3 py-2 text-sm"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      Start Date
+                    </label>
+                    <input
+                      type="date"
+                      value={leaveStartDate}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLeaveStartDate(val);
+                        const nextEnd = computeLeaveEndDate(val, leaveDays);
+                        if (nextEnd) setLeaveEndDate(nextEnd);
+                      }}
+                      className="glass-input w-full rounded-xl px-2.5 py-2 text-xs sm:text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      Up To Date
+                    </label>
+                    <input
+                      type="date"
+                      value={leaveEndDate}
+                      min={leaveStartDate}
+                      onChange={(e) => setLeaveEndDate(e.target.value)}
+                      className="glass-input w-full rounded-xl px-2.5 py-2 text-xs sm:text-sm"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1951,7 +1988,7 @@ export function App() {
                         <span className="rounded-full bg-slate-500/10 px-2 py-0.5 font-medium">
                           {lv.type}
                         </span>
-                        <span>From {lv.startDate}</span>
+                        <span>From {lv.startDate} to {lv.endDate || computeLeaveEndDate(lv.startDate, lv.days)}</span>
                       </div>
                     </div>
                     <button
@@ -2051,3 +2088,4 @@ export function App() {
   );
 }
 
+export default App;
