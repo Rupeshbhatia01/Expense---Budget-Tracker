@@ -194,4 +194,840 @@ function ThemedSelect({ value, options, onChange, className = '', ariaLabel = 'S
   const updateCoords = () => {
     if (!wrapRef.current) return;
     const rect = wrapRef.current.getBoundingClientRect();
-    const spaceBelow =
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 240 && rect.top > 240;
+    setCoords({
+      top: openUp ? rect.top - 6 : rect.bottom + 6,
+      left: rect.left,
+      width: rect.width,
+      openUp,
+    });
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    updateCoords();
+    const onDocClick = (e) => {
+      const inBtn = wrapRef.current && wrapRef.current.contains(e.target);
+      const inMenu = menuRef.current && menuRef.current.contains(e.target);
+      if (!inBtn && !inMenu) setOpen(false);
+    };
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onScrollOrResize = () => updateCoords();
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onEsc);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onEsc);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className={`relative ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        className="glass-input flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-sm transition focus:outline-none"
+      >
+        <span className="truncate">{value}</span>
+        <ChevronDown
+          className={`accent-text h-4 w-4 shrink-0 transition-transform duration-200 ${
+            open ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open &&
+        createPortal(
+          <ul
+            ref={menuRef}
+            role="listbox"
+            style={{
+              position: 'fixed',
+              top: `${coords.top}px`,
+              left: `${coords.left}px`,
+              width: `${coords.width}px`,
+              transform: coords.openUp ? 'translateY(-100%)' : 'none',
+            }}
+            className="themed-scrollbar z-[9999] max-h-56 overflow-auto rounded-2xl border border-slate-200/80 bg-white/95 p-1.5 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-slate-900/95"
+          >
+            {options.map((opt) => {
+              const isSelected = opt === value;
+              return (
+                <li key={opt} role="option" aria-selected={isSelected}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(opt);
+                      setOpen(false);
+                    }}
+                    style={
+                      isSelected
+                        ? { backgroundColor: 'var(--accent-soft)', color: 'var(--accent-primary)' }
+                        : undefined
+                    }
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors ${
+                      isSelected
+                        ? 'font-semibold'
+                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="truncate">{opt}</span>
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>,
+          document.body
+        )}
+    </div>
+  );
+}
+
+function BrandMark() {
+  return (
+    <div className="group relative flex h-10 w-10 items-center justify-center animate-logo-float">
+      <span
+        aria-hidden="true"
+        style={{ backgroundColor: 'var(--accent-glow)' }}
+        className="animate-aura-pulse pointer-events-none absolute inset-0 rounded-xl blur-md"
+      />
+      <div className="glass-panel relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl transition-transform duration-300 group-hover:scale-105">
+        <svg viewBox="0 0 24 24" fill="none" className="accent-text h-5 w-5" aria-hidden="true">
+          <rect
+            x="3.5"
+            y="3.5"
+            width="17"
+            height="17"
+            rx="4"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M7 14.5L10.5 11L13 13.5L17 8.5M14 8.5H17V11.5"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="animate-trend-glint"
+          />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function ColorPickerButton({ accent, onSelectPreset, onCustomHex }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onEsc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-label="Pick theme color"
+        title={`Theme color: ${accent.name}`}
+        className="glass-panel inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-slate-700 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 dark:text-slate-200"
+      >
+        <Palette className="accent-text h-3.5 w-3.5" aria-hidden="true" />
+        <span
+          style={{ backgroundColor: accent.primary }}
+          className="h-3 w-3 rounded-full ring-2 ring-white dark:ring-slate-900"
+        />
+      </button>
+
+      {open && (
+        <div className="glass-panel animate-card-enter absolute right-0 z-30 mt-2 w-60 rounded-2xl p-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                Pick Your Color
+              </span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                {accent.name}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close color picker"
+              className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between gap-1.5">
+            {ACCENT_PRESETS.map((preset) => {
+              const isSelected = accent.id === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectPreset(preset);
+                    setOpen(false);
+                  }}
+                  title={preset.name}
+                  aria-label={preset.name}
+                  style={{ backgroundColor: preset.primary }}
+                  className={`h-6 w-6 rounded-full transition-transform duration-200 hover:scale-110 ${
+                    isSelected
+                      ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-slate-900'
+                      : 'opacity-85 hover:opacity-100'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          <label className="mt-3 flex cursor-pointer items-center justify-between rounded-xl border border-white/80 bg-white/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-white dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200">
+            <span>Any Custom Color</span>
+            <input
+              type="color"
+              value={accent.primary}
+              onChange={(e) => onCustomHex(e.target.value)}
+              onBlur={() => setOpen(false)}
+              aria-label="Pick any custom hex color"
+              className="h-5 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
+            />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function App() {
+  const [isDark, setIsDark] = useState(() => {
+    try {
+      return window.localStorage.getItem(STORAGE.THEME) === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  const [accent, setAccent] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE.ACCENT);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return ACCENT_PRESETS[0];
+  });
+
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE.SESSION);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', isDark);
+    try {
+      window.localStorage.setItem(STORAGE.THEME, isDark ? 'dark' : 'light');
+    } catch {
+      // ignore
+    }
+  }, [isDark]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--accent-primary', accent.primary);
+    root.style.setProperty('--accent-hover', accent.hover || accent.primary);
+    root.style.setProperty('--accent-soft', accent.soft || hexToRgba(accent.primary, 0.14));
+    root.style.setProperty('--accent-glow', accent.glow || hexToRgba(accent.primary, 0.35));
+    root.style.setProperty('--accent-dark-text', accent.darkText || '#a5b4fc');
+    try {
+      window.localStorage.setItem(STORAGE.ACCENT, JSON.stringify(accent));
+    } catch {
+      // ignore
+    }
+  }, [accent]);
+
+  const handleCustomHex = (hex) => {
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+    setAccent({
+      id: 'custom',
+      name: `Custom (${hex.toUpperCase()})`,
+      primary: hex,
+      hover: hex,
+      soft: hexToRgba(hex, 0.15),
+      glow: hexToRgba(hex, 0.36),
+      darkText: hex,
+    });
+  };
+
+  // Auth state
+  const [authMode, setAuthMode] = useState('signin');
+  const [authName, setAuthName] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const loginUser = (profile) => {
+    const sessionUser = { id: profile.id, name: profile.name, email: profile.email };
+    setUser(sessionUser);
+    try {
+      window.localStorage.setItem(STORAGE.SESSION, JSON.stringify(sessionUser));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleAuthSubmit = (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const emailClean = authEmail.trim().toLowerCase();
+    if (!emailClean || !emailClean.includes('@')) {
+      setAuthError('Please enter a valid email address.');
+      return;
+    }
+    if (authPassword.length < 6) {
+      setAuthError('Password must be at least 6 characters.');
+      return;
+    }
+
+    let users = [];
+    try {
+      users = JSON.parse(window.localStorage.getItem(STORAGE.USERS) || '[]');
+    } catch {
+      users = [];
+    }
+
+    if (authMode === 'signup') {
+      if (!authName.trim()) {
+        setAuthError('Please enter your full name.');
+        return;
+      }
+      if (users.some((u) => u.email === emailClean)) {
+        setAuthError('An account with this email already exists.');
+        return;
+      }
+      const created = {
+        id: `u_${Date.now()}`,
+        name: authName.trim(),
+        email: emailClean,
+        password: authPassword,
+      };
+      users.push(created);
+      window.localStorage.setItem(STORAGE.USERS, JSON.stringify(users));
+      loginUser(created);
+    } else {
+      if (emailClean === SHARED_GUEST.email && authPassword === SHARED_GUEST.password) {
+        loginUser(SHARED_GUEST);
+        return;
+      }
+      const match = users.find((u) => u.email === emailClean && u.password === authPassword);
+      if (!match) {
+        setAuthError('Invalid email or password.');
+        return;
+      }
+      loginUser(match);
+    }
+  };
+
+  const handleSignOut = () => {
+    setUser(null);
+    setAuthName('');
+    setAuthEmail('');
+    setAuthPassword('');
+    setAuthError('');
+    try {
+      window.localStorage.removeItem(STORAGE.SESSION);
+    } catch {
+      // ignore
+    }
+  };
+
+  // Ledger, budget, leaves & notes state
+  const [transactions, setTransactions] = useState([]);
+  const [monthlyBudget, setMonthlyBudget] = useState(0);
+  const [leaves, setLeaves] = useState([]);
+  const [notes, setNotes] = useState([]);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const [budgetPrompt, setBudgetPrompt] = useState(null);
+
+  // Edit transaction state
+  const [editingTxId, setEditingTxId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editVendor, setEditVendor] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [editReturnAmount, setEditReturnAmount] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [editAddLeftToBudget, setEditAddLeftToBudget] = useState(false);
+  const [editWasAdjusted, setEditWasAdjusted] = useState(false);
+  const [editError, setEditError] = useState('');
+
+  // Leave form state
+  const [empName, setEmpName] = useState('');
+  const [leaveDays, setLeaveDays] = useState('1');
+  const [customLeaveMode, setCustomLeaveMode] = useState(false);
+  const [leaveType, setLeaveType] = useState(LEAVE_TYPES[0]);
+  const [customLeaveType, setCustomLeaveType] = useState('');
+  const [leaveStartDate, setLeaveStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [leaveError, setLeaveError] = useState('');
+
+  // Note form state
+  const [noteTitle, setNoteTitle] = useState('');
+  const [noteBody, setNoteBody] = useState('');
+  const [noteError, setNoteError] = useState('');
+
+  useEffect(() => {
+    if (!user?.id) {
+      setTransactions([]);
+      setMonthlyBudget(0);
+      setLeaves([]);
+      setNotes([]);
+      return;
+    }
+    try {
+      const rawTx = window.localStorage.getItem(`${STORAGE.TX_PREFIX}${user.id}`);
+      const rawBudget = window.localStorage.getItem(`${STORAGE.BUDGET_PREFIX}${user.id}`);
+      const rawLeaves = window.localStorage.getItem(`${STORAGE.LEAVES_PREFIX}${user.id}`);
+      const rawNotes = window.localStorage.getItem(`${STORAGE.NOTES_PREFIX}${user.id}`);
+      setTransactions(rawTx ? JSON.parse(rawTx) : []);
+      setMonthlyBudget(rawBudget !== null ? roundMoney(JSON.parse(rawBudget)) : 0);
+      setLeaves(rawLeaves ? JSON.parse(rawLeaves) : []);
+      setNotes(rawNotes ? JSON.parse(rawNotes) : []);
+    } catch {
+      setTransactions([]);
+      setMonthlyBudget(0);
+      setLeaves([]);
+      setNotes([]);
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      window.localStorage.setItem(`${STORAGE.TX_PREFIX}${user.id}`, JSON.stringify(transactions));
+    } catch {
+      // ignore
+    }
+  }, [transactions, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      window.localStorage.setItem(`${STORAGE.BUDGET_PREFIX}${user.id}`, JSON.stringify(monthlyBudget));
+    } catch {
+      // ignore
+    }
+  }, [monthlyBudget, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      window.localStorage.setItem(`${STORAGE.LEAVES_PREFIX}${user.id}`, JSON.stringify(leaves));
+    } catch {
+      // ignore
+    }
+  }, [leaves, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    try {
+      window.localStorage.setItem(`${STORAGE.NOTES_PREFIX}${user.id}`, JSON.stringify(notes));
+    } catch {
+      // ignore
+    }
+  }, [notes, user?.id]);
+
+  // Budget editor state
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [draftBudget, setDraftBudget] = useState('');
+
+  // Add transaction form state
+  const [txType, setTxType] = useState('expense');
+  const [title, setTitle] = useState('');
+  const [vendor, setVendor] = useState('');
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [customCatMode, setCustomCatMode] = useState(false);
+  const [category, setCategory] = useState(EXPENSE_CATS[0]);
+  const [customCategory, setCustomCategory] = useState('');
+  const [formError, setFormError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const titleRef = useRef(null);
+
+  const handleTxTypeChange = (nextType) => {
+    setTxType(nextType);
+    setFormError('');
+    if (!customCatMode) {
+      setCategory(nextType === 'income' ? INCOME_CATS[0] : EXPENSE_CATS[0]);
+    }
+  };
+
+  const handleAddTransaction = (e) => {
+    e.preventDefault();
+    setFormError('');
+    const cleanTitle = title.trim();
+    const cleanVendor = vendor.trim();
+    const numAmount = roundMoney(amount);
+    const finalCategory = customCatMode ? customCategory.trim() : category;
+
+    if (!cleanTitle) {
+      setFormError('Please enter a title.');
+      return;
+    }
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      setFormError('Please enter an amount greater than 0.');
+      return;
+    }
+    if (!finalCategory) {
+      setFormError('Please choose or enter a category.');
+      return;
+    }
+
+    const newItem = {
+      id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: cleanTitle,
+      vendor: cleanVendor,
+      amount: numAmount,
+      category: finalCategory,
+      date,
+      type: txType,
+    };
+
+    setTransactions((prev) => [newItem, ...prev]);
+    setTitle('');
+    setVendor('');
+    setAmount('');
+    setCustomCategory('');
+
+    if (txType === 'income') {
+      setBudgetPrompt({
+        mode: 'create',
+        title: cleanTitle,
+        amount: numAmount,
+        wasAdjusted: false,
+      });
+    }
+  };
+
+  const startEditingTx = (tx) => {
+    setEditingTxId(tx.id);
+    setEditTitle(tx.title);
+    setEditVendor(tx.vendor || '');
+    setEditAmount(String(tx.amount));
+    setEditReturnAmount('');
+    setEditCategory(tx.category);
+    setEditDate(tx.date || new Date().toISOString().slice(0, 10));
+    setEditAddLeftToBudget(false);
+    setEditWasAdjusted(false);
+    setEditError('');
+  };
+
+  const cancelEditingTx = () => {
+    setEditingTxId(null);
+    setEditVendor('');
+    setEditError('');
+    setEditReturnAmount('');
+    setEditAddLeftToBudget(false);
+    setEditWasAdjusted(false);
+  };
+
+  const handleApplyReturnDeduction = () => {
+    setEditError('');
+    const current = roundMoney(editAmount);
+    const returned = roundMoney(editReturnAmount);
+    if (!Number.isFinite(returned) || returned <= 0) {
+      setEditError('Enter a valid amount to return/deduct.');
+      return;
+    }
+    if (returned > current) {
+      setEditError('Returned amount cannot exceed the received amount.');
+      return;
+    }
+    const leftAmount = roundMoney(current - returned);
+    setEditAmount(String(leftAmount));
+    setEditReturnAmount('');
+    setEditWasAdjusted(true);
+    if (!editTitle.includes('(left after return)')) {
+      setEditTitle(`${editTitle.trim()} (left after return)`);
+    }
+  };
+
+  const handleSaveEditedTx = (e, txId) => {
+    e.preventDefault();
+    setEditError('');
+    const cleanTitle = editTitle.trim();
+    const cleanVendor = editVendor.trim();
+    const finalAmt = roundMoney(editAmount);
+    const cleanCat = editCategory.trim();
+
+    if (!cleanTitle) {
+      setEditError('Title cannot be empty.');
+      return;
+    }
+    if (!Number.isFinite(finalAmt) || finalAmt < 0) {
+      setEditError('Amount must be 0 or greater.');
+      return;
+    }
+    if (!cleanCat) {
+      setEditError('Category cannot be empty.');
+      return;
+    }
+
+    const existingTx = transactions.find((item) => item.id === txId);
+    const updatedFields = {
+      title: cleanTitle,
+      vendor: cleanVendor,
+      amount: finalAmt,
+      category: cleanCat,
+      date: editDate || existingTx?.date,
+    };
+
+    setTransactions((prev) =>
+      prev.map((item) => (item.id === txId ? { ...item, ...updatedFields } : item))
+    );
+
+    const shouldAddDirectly = existingTx?.type === 'income' && editAddLeftToBudget && finalAmt > 0;
+    const wasAdjusted = editWasAdjusted;
+
+    setEditingTxId(null);
+    setEditVendor('');
+    setEditReturnAmount('');
+    setEditAddLeftToBudget(false);
+    setEditWasAdjusted(false);
+
+    if (shouldAddDirectly) {
+      setMonthlyBudget((prev) => roundMoney(prev + finalAmt));
+      return;
+    }
+
+    if (existingTx?.type === 'income' && finalAmt > 0) {
+      setBudgetPrompt({
+        mode: 'edit',
+        title: cleanTitle,
+        amount: finalAmt,
+        wasAdjusted,
+      });
+    }
+  };
+
+  const handleDeleteTx = (txId) => {
+    setTransactions((prev) => prev.filter((item) => item.id !== txId));
+    if (editingTxId === txId) cancelEditingTx();
+  };
+
+  const handleAddLeave = (e) => {
+    e.preventDefault();
+    setLeaveError('');
+    const cleanName = empName.trim();
+    const days = Number(leaveDays);
+    const finalLeaveType = customLeaveMode ? customLeaveType.trim() : leaveType;
+    if (!cleanName) {
+      setLeaveError('Please enter employee name.');
+      return;
+    }
+    if (!Number.isFinite(days) || days <= 0) {
+      setLeaveError('Please enter valid leave days (e.g. 1 or 2.5).');
+      return;
+    }
+    if (!finalLeaveType) {
+      setLeaveError('Please choose or enter a leave type.');
+      return;
+    }
+    const newLeave = {
+      id: `lv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      employee: cleanName,
+      days,
+      type: finalLeaveType,
+      startDate: leaveStartDate,
+    };
+    setLeaves((prev) => [newLeave, ...prev]);
+    setEmpName('');
+    setLeaveDays('1');
+    setCustomLeaveType('');
+  };
+
+  const handleDeleteLeave = (leaveId) => {
+    setLeaves((prev) => prev.filter((item) => item.id !== leaveId));
+  };
+
+  const handleAddNote = (e) => {
+    e.preventDefault();
+    setNoteError('');
+    const cleanBody = noteBody.trim();
+    if (!cleanBody) {
+      setNoteError('Please enter a note.');
+      return;
+    }
+    const newNote = {
+      id: `nt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: noteTitle.trim() || 'HR Note',
+      body: cleanBody,
+      createdAt: new Date().toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+    };
+    setNotes((prev) => [newNote, ...prev]);
+    setNoteTitle('');
+    setNoteBody('');
+  };
+
+  const handleDeleteNote = (noteId) => {
+    setNotes((prev) => prev.filter((item) => item.id !== noteId));
+  };
+
+  const handleConfirmAddIncomeToBudget = () => {
+    if (!budgetPrompt) return;
+    setMonthlyBudget((prev) => roundMoney(prev + budgetPrompt.amount));
+    setBudgetPrompt(null);
+  };
+
+  const handleDeclineAddIncomeToBudget = () => {
+    setBudgetPrompt(null);
+  };
+
+  const handleSaveBudget = (e) => {
+    e.preventDefault();
+    const parsed = roundMoney(draftBudget);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      setMonthlyBudget(parsed);
+    }
+    setEditingBudget(false);
+  };
+
+  const handleResetAll = () => {
+    setTransactions([]);
+    setMonthlyBudget(0);
+    setLeaves([]);
+    setNotes([]);
+    setEditingBudget(false);
+    setDraftBudget('');
+    setEditingTxId(null);
+    setBudgetPrompt(null);
+    setConfirmReset(false);
+    if (user?.id) {
+      try {
+        window.localStorage.removeItem(`${STORAGE.TX_PREFIX}${user.id}`);
+        window.localStorage.removeItem(`${STORAGE.BUDGET_PREFIX}${user.id}`);
+        window.localStorage.removeItem(`${STORAGE.LEAVES_PREFIX}${user.id}`);
+        window.localStorage.removeItem(`${STORAGE.NOTES_PREFIX}${user.id}`);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const filteredTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return transactions;
+    return transactions.filter((tx) =>
+      [tx.title, tx.vendor, tx.category, tx.date]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q))
+    );
+  }, [transactions, searchQuery]);
+
+  const totals = useMemo(() => {
+    let incomePaise = 0;
+    let expensePaise = 0;
+    for (const tx of transactions) {
+      const paise = Math.round((Number(tx.amount) || 0) * 100);
+      if (tx.type === 'income') incomePaise += paise;
+      else expensePaise += paise;
+    }
+    const budgetPaise = Math.round((Number(monthlyBudget) || 0) * 100);
+    const income = incomePaise / 100;
+    const expense = expensePaise / 100;
+    const remaining = (budgetPaise - expensePaise) / 100;
+    const netBalance = remaining;
+    const pct =
+      budgetPaise > 0
+        ? Math.round(((expensePaise / budgetPaise) * 100 + Number.EPSILON) * 10) / 10
+        : 0;
+
+    return { income, expense, netBalance, pct, remaining };
+  }, [transactions, monthlyBudget]);
+
+  if (!user) {
+    const isSignUp = authMode === 'signup';
+    return (
+      <div className="relative flex min-h-screen flex-col justify-between overflow-hidden px-4 py-8 text-slate-900 dark:text-slate-100 sm:px-6">
+        <div
+          aria-hidden="true"
+          style={{ backgroundColor: 'var(--accent-glow)' }}
+          className="animate-aura-pulse pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="animate-aura-pulse pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-sky-400/20 blur-3xl dark:bg-sky-500/15"
+        />
+
+        <div className="relative z-20 mx-auto flex w-full max-w-5xl items-center justify-between">
+          <div className="flex items-center gap-3">
+            <BrandMark />
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold tracking-tight">HR Desk</span>
+              <span className="accent-pill hidden rounded-full border border-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider dark:border-white/10 sm:inline-block">
+                INR
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <ColorPickerButton
+              accent={accent}
+              onSelectPreset={setAccent}
+              onCustomHex={handleCustomHex}
+            />
+            <button
+              type="button"
+              onClick={() => setIsDark((d) => !d)}
+              aria-label="Toggle theme"
+              className="glass-panel inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-700 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 dark:text-slate-200"
+            >
+              {isDark ? <SunMedium className="h-4 w-4 text-amber-300" /> : <Moon className="accent-text h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="relative z-10 mx-auto my-8 w-full max-w-md">
+          <div className="glass-panel animate-card-enter rounded-3xl p-6 sm:p-8">
+            <span className="accent-pill inline-
