@@ -1,77 +1,30 @@
-# Interactive Expense & Budget Tracker
+# HR Desk — Expense & Leave Tracker
 
-> **Live Demo:** `[Add Vercel / Cloudflare Pages URL after deployment]`
+A lightweight, browser-based HR and expense tracker I built with React, Vite, and Tailwind CSS. Everything runs on the client side using `localStorage`, so there's no backend or database setup needed to deploy and use it.
 
-A clean, accessible, mobile-first **Expense & Budget Tracker** built with **React (Vite)**, **modern JavaScript (ES6+ with JSDoc)**, **Tailwind CSS**, and **Vitest**. Designed with strict separation of concerns, derived state management, WCAG AA accessibility, and resilient `localStorage` persistence.
+I originally started this as a personal INR expense and budget tracker, then expanded it into an HR desk tool to log vendor expenses, track employees on leave, keep quick HR notes, and export clean CSV files for Excel.
 
----
+## What It Does
 
-## Key Features
+- **INR Budget & Expense Tracking:** Set a monthly spending limit in ₹, log income or expenses, and watch the net balance and budget progress bar update live. Adding income also prompts whether to add that amount to the monthly budget.
+- **Merchant / Vendor & Custom Categories:** Tag transactions with a merchant or vendor name, pick from preset categories or type a custom one, and search across titles, vendors, and dates.
+- **Employee Leave Tracker:** Record which employee is on leave, number of days, leave category (with custom categories), start date, and auto-calculated **Up To Date**.
+- **Separate CSV Exports:** Download expense/income entries (`hr-desk-expenses-YYYY-MM-DD.csv`) and on-leave employee records (`hr-desk-on-leave-employees-YYYY-MM-DD.csv`) separately for Excel or reporting.
+- **HR Notes:** Save quick notes and reminders with timestamps right alongside the leave list.
+- **Liquid Glass UI & Theme Picker:** Includes light/dark mode and a color picker with presets plus any custom hex color, all saved in `localStorage`.
 
-- **Monthly Budget Tracking:** Set and edit a monthly spending limit with a real-time progress bar that transitions across `< 80%` (On Track), `80%–99%` (Approaching Limit), and `>= 100%` (Over / At Limit), plus a category-level spending breakdown.
-- **Full Transaction CRUD:** Add, edit (via an accessible modal with `Escape`-to-close), and delete income/expense transactions with inline validation.
-- **Real-Time Filtering:** Search by title or category and filter by transaction type (`All`, `Expenses`, `Income`) or category.
-- **Dark Mode with System Fallback:** Class-based Tailwind dark mode (`darkMode: 'class'`) that respects `prefers-color-scheme` on first visit and persists the user's choice in `localStorage`.
-- **Native CSV Export:** Downloads filtered or full transaction history as an RFC 4180-compliant `.csv` file using native browser `Blob` and `URL.createObjectURL` APIs—zero external CSV dependencies.
-- **Mandatory "Proof States":**
-  - **Loading State:** Initial hydration skeleton UI before `localStorage` settles.
-  - **Empty States:** Distinct zero-transactions onboarding prompt (with quick-add CTA) and zero-filter-results state (with "Clear filters" CTA).
-  - **Validation & Recovery States:** Inline field errors (`role="alert"`) and a dismissible recovery banner if `localStorage` contains corrupted JSON.
-  - **Responsive Design:** Verified layout from `375px` mobile to `1440px` desktop in both light and dark modes.
+## Tech Stack
 
----
+- React + Vite
+- Tailwind CSS + custom CSS (`src/index.css`)
+- `lucide-react` icons
+- Browser `localStorage` (account-scoped data per login or shared guest login)
+- Deployed on Vercel
 
-## Architecture & State Management
+## Running Locally
 
-```text
-src/
-├── components/        # Presentational & interactive UI (no raw math or localStorage calls)
-├── hooks/             # Custom hooks (useBudgetTracker, useLocalStorage, useTheme)
-├── utils/             # Pure functions (finance.js, filters.js, validation.js, csv.js)
-├── constants/         # Storage keys, categories, thresholds, defaults
-└── __tests__/         # Vitest unit tests for calculations, filters, validation, CSV
-```
-
-### Why Derived State & Custom Hooks?
-- **Single Source of Truth:** Only raw `transactions` and `monthlyBudget` are stored in React state. Metrics such as `totalIncome`, `totalExpenses`, `netBalance`, `remainingBudget`, `budgetPercentage`, and `categoryBreakdown` are **never** duplicated in `useState`; they are derived via `useMemo` and pure functions in [`src/utils/finance.js`](src/utils/finance.js). This eliminates state synchronization bugs.
-- **Resilient Persistence:** [`src/hooks/useLocalStorage.js`](src/hooks/useLocalStorage.js) wraps `JSON.parse` / `localStorage.setItem` in `try/catch` blocks with runtime shape validation so corrupted browser data gracefully resets to safe defaults and notifies the user.
-
-### How Native CSV Export Works
-[`src/utils/csv.js`](src/utils/csv.js) escapes every cell per RFC 4180 (quoting cells containing commas, double quotes, or newlines, and doubling internal quotes), creates an in-memory `Blob` (`text/csv;charset=utf-8;`), triggers a temporary `<a download>` click via `URL.createObjectURL`, and immediately revokes the object URL to prevent memory leaks.
-
-### Trade-offs: `localStorage` vs. a Backend
-| Aspect | `localStorage` (Current) | Backend + Database |
-| :--- | :--- | :--- |
-| **Setup & Latency** | Zero-latency reads/writes, works offline, no auth or server needed | Requires API server, database schema, auth, and network error handling |
-| **Data Scope** | Scoped to a single browser/device (~5 MB limit) | Multi-device sync, backups, and shared budgets |
-| **Migration Path** | All persistence is isolated behind `useBudgetTracker`—swapping to `fetch` or React Query requires zero changes to UI components or pure utilities | Ready for REST/GraphQL integration |
-
----
-
-## Getting Started
-
-### Prerequisites
-- **Node.js** 18+ and **npm**
-
-### Run Locally
 ```bash
+git clone [https://github.com/Rupeshbhatia01/Expense---Budget-Tracker.git](https://github.com/Rupeshbhatia01/Expense---Budget-Tracker.git)
+cd Expense---Budget-Tracker
 npm install
 npm run dev
-```
-Open the local URL printed by Vite (default: `http://localhost:5173`).
-
-### Run Unit Tests
-```bash
-npm test
-```
-
-### Production Build
-```bash
-npm run build
-```
-The optimized static bundle is output to `dist/`, ready for one-click deployment to **Vercel** or **Cloudflare Pages** (build command: `npm run build`, output directory: `dist`).
-
----
-
-## Engineering Standards
-Project-wide coding, accessibility, and testing standards are documented in [`agents.md`](agents.md) and [`skills.md`](skills.md).
