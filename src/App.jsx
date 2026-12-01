@@ -780,7 +780,7 @@ export function App() {
           <div className="glass-panel animate-card-enter rounded-3xl p-6 sm:p-8">
             <span className="accent-pill inline-flex items-center gap-1.5 rounded-full border border-white/80 px-3 py-1 text-[11px] font-semibold dark:border-white/10">
               <Sparkles className="h-3 w-3 animate-pulse" />
-              Personal Finance Workspace
+              Personal Finance
             </span>
 
             <h1 key={authMode} className="animate-card-enter mt-3 text-2xl font-bold tracking-tight">
@@ -788,8 +788,8 @@ export function App() {
             </h1>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
               {isSignUp
-                ? 'Set up a fresh workspace to track expenses and monthly limits.'
-                : 'Sign in with your account or use the shared general credentials below.'}
+                ? 'Set up a fresh account to track expenses and monthly limits.'
+                : 'Sign in with your account or use the shared guest account below.'}
             </p>
 
             <div role="tablist" className="neu-inset relative my-5 grid grid-cols-2 rounded-2xl p-1.5">
@@ -906,7 +906,7 @@ export function App() {
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-slate-200/90 dark:bg-slate-700/70" />
               <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                or general access
+                or guest access
               </span>
               <div className="h-px flex-1 bg-slate-200/90 dark:bg-slate-700/70" />
             </div>
@@ -918,7 +918,7 @@ export function App() {
             >
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
                 <KeyRound className="accent-text h-3.5 w-3.5 transition-transform group-hover:-rotate-12" />
-                <span>Sign In with Shared General Account</span>
+                <span>Sign In as Guest</span>
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 {SHARED_GUEST.email} · {SHARED_GUEST.password}
@@ -928,7 +928,7 @@ export function App() {
         </div>
 
         <p className="relative z-10 text-center text-xs text-slate-500 dark:text-slate-400">
-          Clean ₹0.00 workspace stored locally in your browser.
+          Saved locally in your browser.
         </p>
       </div>
     );
@@ -1022,7 +1022,7 @@ export function App() {
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Glassmorphic ledger &amp; monthly budget limit
+                Daily expenses &amp; monthly budget
               </p>
             </div>
           </div>
