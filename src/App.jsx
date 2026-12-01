@@ -1030,4 +1030,1238 @@ export function App() {
 
         <div className="relative z-10 mx-auto my-8 w-full max-w-md">
           <div className="glass-panel animate-card-enter rounded-3xl p-6 sm:p-8">
-            <span className="accent-pill inline-
+            <span className="accent-pill inline-flex items-center gap-1.5 rounded-full border border-white/80 px-3 py-1 text-[11px] font-semibold dark:border-white/10">
+              <Sparkles className="h-3 w-3 animate-pulse" />
+              HR Desk
+            </span>
+
+            <h1 key={authMode} className="animate-card-enter mt-3 text-2xl font-bold tracking-tight">
+              {isSignUp ? 'Create your HR Desk account' : 'Welcome back'}
+            </h1>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
+              {isSignUp
+                ? 'Set up a workspace to manage expenses, employee leaves, and HR notes.'
+                : 'Sign in with your account or use the shared guest account below.'}
+            </p>
+
+            <div role="tablist" className="neu-inset relative my-5 grid grid-cols-2 rounded-2xl p-1.5">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 w-[calc(50%-6px)] rounded-xl bg-white shadow-md shadow-slate-900/5 transition-transform duration-300 ease-out dark:bg-slate-800 ${
+                  isSignUp ? 'translate-x-full' : 'translate-x-0'
+                }`}
+              />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!isSignUp}
+                onClick={() => {
+                  setAuthMode('signin');
+                  setAuthError('');
+                }}
+                className={`relative z-10 rounded-xl py-2 text-xs font-semibold transition-colors ${
+                  !isSignUp ? 'accent-text' : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isSignUp}
+                onClick={() => {
+                  setAuthMode('signup');
+                  setAuthError('');
+                }}
+                className={`relative z-10 rounded-xl py-2 text-xs font-semibold transition-colors ${
+                  isSignUp ? 'accent-text' : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            {authError && (
+              <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50/90 px-3.5 py-2 text-xs font-medium text-rose-700 dark:border-rose-900/80 dark:bg-rose-950/60 dark:text-rose-300">
+                {authError}
+              </div>
+            )}
+
+            <form onSubmit={handleAuthSubmit} className="space-y-4" noValidate>
+              {isSignUp && (
+                <div>
+                  <label htmlFor="name" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    Full Name
+                  </label>
+                  <input
+                    id="name"
+                    type="text"
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    placeholder="Your Name"
+                    className="glass-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="email" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Email Address
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="glass-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="password" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Password
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="glass-input w-full rounded-xl py-2.5 pl-3.5 pr-10 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-500 hover:bg-white/70 dark:hover:bg-slate-800"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="accent-btn group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-2.5 text-sm font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="animate-flow-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                />
+                <span className="relative">{isSignUp ? 'Create Account' : 'Sign In'}</span>
+                <ArrowRight className="relative h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </button>
+            </form>
+
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-200/90 dark:bg-slate-700/70" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                or guest access
+              </span>
+              <div className="h-px flex-1 bg-slate-200/90 dark:bg-slate-700/70" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => loginUser(SHARED_GUEST)}
+              className="glass-panel group flex w-full flex-col items-center justify-center gap-1 rounded-2xl px-4 py-3.5 text-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99]"
+            >
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                <KeyRound className="accent-text h-3.5 w-3.5 transition-transform group-hover:-rotate-12" />
+                <span>Sign In as Guest</span>
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                {SHARED_GUEST.email} · {SHARED_GUEST.password}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <p className="relative z-10 text-center text-xs text-slate-500 dark:text-slate-400">
+          Saved locally in your browser.
+        </p>
+      </div>
+    );
+  }
+
+  const isIncomeTab = txType === 'income';
+  const clampedBudget = monthlyBudget > 0 ? Math.min(Math.max(totals.pct, 0), 100) : 0;
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden text-slate-900 dark:text-slate-100">
+      <div
+        aria-hidden="true"
+        style={{ backgroundColor: 'var(--accent-glow)' }}
+        className="animate-aura-pulse pointer-events-none fixed -left-24 top-16 -z-10 h-96 w-96 rounded-full opacity-50 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="animate-aura-pulse pointer-events-none fixed -bottom-24 -right-24 -z-10 h-96 w-96 rounded-full bg-sky-400/25 blur-3xl dark:bg-sky-500/20"
+      />
+      {budgetPrompt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="budget-prompt-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4 backdrop-blur-sm"
+        >
+          <div className="glass-panel animate-card-enter w-full max-w-md rounded-3xl p-6">
+            <div className="flex items-start justify-between gap-3">
+              <span className="accent-pill rounded-full border border-white/80 px-3 py-1 text-[11px] font-semibold dark:border-white/10">
+                {budgetPrompt.mode === 'edit'
+                  ? budgetPrompt.wasAdjusted
+                    ? 'Adjusted / Left Income'
+                    : 'Edited Income'
+                  : 'Income Received'}
+              </span>
+              <button
+                type="button"
+                onClick={handleDeclineAddIncomeToBudget}
+                aria-label="Close budget popup"
+                className="rounded-lg p-1 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <h3 id="budget-prompt-title" className="mt-3 text-lg font-bold tracking-tight">
+              Add {formatINR(budgetPrompt.amount)} to Monthly Budget?
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Do you want to add this{' '}
+              {budgetPrompt.mode === 'edit'
+                ? budgetPrompt.wasAdjusted
+                  ? 'adjusted / left income amount'
+                  : 'edited income amount'
+                : 'received income amount'}{' '}
+              of <strong className="accent-text tabular-nums">{formatINR(budgetPrompt.amount)}</strong>{' '}
+              (&ldquo;{budgetPrompt.title}&rdquo;) to your Monthly Budget of{' '}
+              <strong className="tabular-nums">{formatINR(monthlyBudget)}</strong>?
+            </p>
+
+            <div className="neu-inset mt-4 flex items-center justify-between rounded-2xl px-4 py-3 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">Monthly Budget if Yes:</span>
+              <span className="accent-text text-sm font-bold tabular-nums">
+                {formatINR(roundMoney(monthlyBudget + budgetPrompt.amount))}
+              </span>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={handleDeclineAddIncomeToBudget}
+                className="glass-panel rounded-xl px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white/90 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                No, Keep As Is
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmAddIncomeToBudget}
+                className="accent-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>Yes, Add to Budget</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <header className="glass-header sticky top-0 z-20">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <BrandMark />
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-semibold tracking-tight sm:text-lg">
+                  HR Desk — Expense &amp; Leave Tracker
+                </h1>
+                <span className="accent-pill rounded-full border border-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase dark:border-white/10">
+                  INR
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Office expenses, employee leaves &amp; HR notes
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => exportTransactionsCsv(transactions)}
+              disabled={transactions.length === 0}
+              title="Download transactions as CSV"
+              className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:-translate-y-0.5 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ArrowDownToLine className="accent-text h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export Expenses CSV</span>
+            </button>
+
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                disabled={
+                  transactions.length === 0 &&
+                  monthlyBudget === 0 &&
+                  leaves.length === 0 &&
+                  notes.length === 0
+                }
+                className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:-translate-y-0.5 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:text-rose-400"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-rose-500" />
+                <span>Reset All</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-500/15 px-2.5 py-1">
+                <span className="text-[11px] font-medium text-rose-700 dark:text-rose-300">Reset all?</span>
+                <button
+                  type="button"
+                  onClick={handleResetAll}
+                  className="rounded-lg bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white"
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="rounded-lg bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                >
+                  No
+                </button>
+              </div>
+            )}
+
+            <ColorPickerButton
+              accent={accent}
+              onSelectPreset={setAccent}
+              onCustomHex={handleCustomHex}
+            />
+
+            <button
+              type="button"
+              onClick={() => setIsDark((d) => !d)}
+              aria-label="Toggle theme"
+              className="glass-panel inline-flex h-9 w-9 items-center justify-center rounded-xl transition hover:-translate-y-0.5 active:scale-95"
+            >
+              {isDark ? <SunMedium className="h-4 w-4 text-amber-300" /> : <Moon className="accent-text h-4 w-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:-translate-y-0.5 hover:text-rose-600 dark:hover:text-rose-400"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{user.name} · Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        {/* Summary Cards */}
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div
+            style={{
+              background: 'linear-gradient(135deg, var(--accent-primary), #0f172a)',
+              boxShadow: '0 16px 34px -10px var(--accent-glow)',
+            }}
+            className="animate-card-enter group relative overflow-hidden rounded-2xl border border-white/25 p-5 text-white transition-all duration-300 hover:-translate-y-1"
+          >
+            <div className="animate-flow-shimmer pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+            <div className="relative flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-white/85">
+                <Wallet className="h-4 w-4" /> Net Balance
+              </span>
+              <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                {monthlyBudget <= 0 ? 'No Budget' : totals.netBalance < 0 ? 'Over Limit' : 'Available'}
+              </span>
+            </div>
+            <p className="relative mt-4 text-2xl font-bold tabular-nums sm:text-[28px]">
+              {formatINR(totals.netBalance)}
+            </p>
+            <p className="relative mt-1 text-[11px] text-white/80 tabular-nums">
+              Budget ({formatINR(monthlyBudget)}) − Expenses ({formatINR(totals.expense)})
+            </p>
+          </div>
+
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <ArrowUpRight className="h-4 w-4 text-emerald-500" /> Total Income
+              </span>
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                Inflow
+              </span>
+            </div>
+            <p className="mt-4 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-[28px]">
+              {formatINR(totals.income)}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Recorded income entries
+            </p>
+          </div>
+
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <ArrowDownRight className="h-4 w-4 text-rose-500" /> Total Expenses
+              </span>
+              <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                Outflow
+              </span>
+            </div>
+            <p className="mt-4 text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400 sm:text-[28px]">
+              {formatINR(totals.expense)}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              {transactions.filter((t) => t.type !== 'income').length} expense entries
+            </p>
+          </div>
+        </section>
+
+        {/* Monthly Budget Limit */}
+        <section className="glass-panel animate-card-enter rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">Monthly Budget Limit</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {monthlyBudget > 0
+                  ? `${totals.pct}% used · ${formatINR(totals.remaining)} remaining`
+                  : 'Set your monthly spending limit in INR'}
+              </p>
+            </div>
+
+            {!editingBudget ? (
+              <div className="flex items-center gap-2">
+                <span className="accent-text text-base font-bold tabular-nums">
+                  {formatINR(monthlyBudget)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftBudget(String(monthlyBudget || ''));
+                    setEditingBudget(true);
+                  }}
+                  className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:-translate-y-0.5"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>Edit Limit</span>
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSaveBudget} className="flex items-center gap-2">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={draftBudget}
+                  onChange={(e) => setDraftBudget(e.target.value)}
+                  placeholder="Amount (₹)"
+                  className="glass-input w-36 rounded-xl px-3 py-1.5 text-xs"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="accent-btn rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingBudget(false)}
+                  className="glass-panel rounded-xl px-3 py-1.5 text-xs font-medium"
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
+          </div>
+
+          <div className="neu-inset mt-4 h-3 w-full overflow-hidden rounded-full p-0.5">
+            <div
+              style={{
+                width: `${clampedBudget}%`,
+                backgroundColor: totals.pct > 100 ? '#e11d48' : 'var(--accent-primary)',
+              }}
+              className="h-full rounded-full transition-all duration-500"
+            />
+          </div>
+        </section>
+
+        {/* Add Transaction + Ledger */}
+        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Add Transaction</h2>
+              <div className="neu-inset grid grid-cols-2 rounded-xl p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => handleTxTypeChange('expense')}
+                  className={`rounded-lg px-3 py-1 font-semibold transition ${
+                    !isIncomeTab
+                      ? 'bg-white text-rose-600 shadow-sm dark:bg-slate-800 dark:text-rose-400'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  Expense
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTxTypeChange('income')}
+                  className={`rounded-lg px-3 py-1 font-semibold transition ${
+                    isIncomeTab
+                      ? 'bg-white text-emerald-600 shadow-sm dark:bg-slate-800 dark:text-emerald-400'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  Income
+                </button>
+              </div>
+            </div>
+
+            {formError && (
+              <div className="mt-3 rounded-xl border border-rose-300 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleAddTransaction} className="mt-4 space-y-3.5" noValidate>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Title
+                </label>
+                <input
+                  ref={titleRef}
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={isIncomeTab ? 'e.g. Monthly Budget Allocation' : 'e.g. Office Supplies'}
+                  className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Merchant / Vendor
+                </label>
+                <input
+                  type="text"
+                  value={vendor}
+                  onChange={(e) => setVendor(e.target.value)}
+                  placeholder={isIncomeTab ? 'e.g. Finance Dept / Client' : 'e.g. BigBasket, Swiggy, Amazon'}
+                  className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="0.00"
+                    className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Category
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCustomCatMode((m) => !m)}
+                    className="accent-text text-[11px] font-semibold hover:underline"
+                  >
+                    {customCatMode ? 'Use presets' : '+ Custom category'}
+                  </button>
+                </div>
+
+                {!customCatMode ? (
+                  <ThemedSelect
+                    className="mt-1"
+                    value={category}
+                    options={isIncomeTab ? INCOME_CATS : EXPENSE_CATS}
+                    onChange={setCategory}
+                    ariaLabel="Select category"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={customCategory}
+                    onChange={(e) => setCustomCategory(e.target.value)}
+                    placeholder="Enter custom category"
+                    className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  />
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="accent-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add {isIncomeTab ? 'Income' : 'Expense'}</span>
+              </button>
+            </form>
+          </div>
+
+          {/* Transaction History */}
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">Transactions</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {filteredTransactions.length} of {transactions.length} entries
+                </p>
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, vendor, category..."
+                className="glass-input w-full rounded-xl px-3 py-1.5 text-xs sm:w-56"
+              />
+            </div>
+
+            {filteredTransactions.length === 0 ? (
+              <div className="neu-inset mt-4 rounded-2xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                {transactions.length === 0
+                  ? 'No transactions yet. Add an expense or income on the left.'
+                  : 'No transactions match your search.'}
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {filteredTransactions.map((tx) => {
+                  const isInc = tx.type === 'income';
+                  const isEditing = editingTxId === tx.id;
+
+                  if (isEditing) {
+                    return (
+                      <li key={tx.id} className="neu-inset rounded-2xl p-4">
+                        <form onSubmit={(e) => handleSaveEditedTx(e, tx.id)} className="space-y-3">
+                          {editError && (
+                            <p className="text-xs font-medium text-rose-500">{editError}</p>
+                          )}
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <input
+                              type="text"
+                              value={editTitle}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              placeholder="Title"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={editVendor}
+                              onChange={(e) => setEditVendor(e.target.value)}
+                              placeholder="Merchant / Vendor"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={editAmount}
+                              onChange={(e) => setEditAmount(e.target.value)}
+                              placeholder="Amount (₹)"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={editCategory}
+                              onChange={(e) => setEditCategory(e.target.value)}
+                              placeholder="Category"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="date"
+                              value={editDate}
+                              onChange={(e) => setEditDate(e.target.value)}
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                          </div>
+
+                          {isInc && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/20 p-2.5 text-xs">
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                value={editReturnAmount}
+                                onChange={(e) => setEditReturnAmount(e.target.value)}
+                                placeholder="Return / deduct ₹"
+                                className="glass-input w-36 rounded-lg px-2.5 py-1 text-xs"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleApplyReturnDeduction}
+                                className="glass-panel rounded-lg px-2.5 py-1 text-xs font-semibold"
+                              >
+                                Deduct Return
+                              </button>
+                              <label className="ml-auto inline-flex items-center gap-1.5 text-[11px]">
+                                <input
+                                  type="checkbox"
+                                  checked={editAddLeftToBudget}
+                                  onChange={(e) => setEditAddLeftToBudget(e.target.checked)}
+                                />
+                                Add left amount to budget
+                              </label>
+                            </div>
+                          )}
+
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={cancelEditingTx}
+                              className="glass-panel rounded-xl px-3 py-1.5 text-xs font-medium"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="accent-btn rounded-xl px-3 py-1.5 text-xs font-semibold"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </form>
+                      </li>
+                    );
+                  }
+
+                  return (
+                    <li
+                      key={tx.id}
+                      className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 transition hover:-translate-y-0.5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                            isInc
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-rose-500/15 text-rose-500'
+                          }`}
+                        >
+                          {isInc ? (
+                            <ArrowUpRight className="h-4 w-4" />
+                          ) : (
+                            <ArrowDownRight className="h-4 w-4" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold">{tx.title}</p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            {tx.vendor && (
+                              <span className="accent-pill rounded-full px-2 py-0.5 font-medium">
+                                {tx.vendor}
+                              </span>
+                            )}
+                            <span className="rounded-full bg-slate-500/10 px-2 py-0.5 font-medium">
+                              {tx.category}
+                            </span>
+                            <span>{tx.date}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-sm font-bold tabular-nums ${
+                            isInc
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {isInc ? '+' : '-'}
+                          {formatINR(tx.amount)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => startEditingTx(tx)}
+                          aria-label="Edit transaction"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTx(tx.id)}
+                          aria-label="Delete transaction"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {/* HR Desk: Employee Leave Tracker & Notes */}
+        <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Employee Leave Tracker */}
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="accent-text h-4 w-4" />
+                <h2 className="text-sm font-semibold">Employee Leave Tracker</h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="accent-pill rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                  {leaves.length} on leave
+                </span>
+                <button
+                  type="button"
+                  onClick={() => exportLeavesCsv(leaves)}
+                  disabled={leaves.length === 0}
+                  title="Export on-leave employees to CSV"
+                  className="glass-panel inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-medium transition hover:-translate-y-0.5 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ArrowDownToLine className="accent-text h-3 w-3" aria-hidden="true" />
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {leaveError && (
+              <div className="mt-3 rounded-xl border border-rose-300 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+                {leaveError}
+              </div>
+            )}
+
+            <form onSubmit={handleAddLeave} className="mt-4 space-y-3" noValidate>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  value={empName}
+                  onChange={(e) => setEmpName(e.target.value)}
+                  placeholder="Employee name"
+                  className="glass-input rounded-xl px-3 py-2 text-sm sm:col-span-2"
+                />
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  value={leaveDays}
+                  onChange={(e) => setLeaveDays(e.target.value)}
+                  placeholder="Days"
+                  className="glass-input rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      Leave Category
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setCustomLeaveMode((m) => !m)}
+                      className="accent-text text-[11px] font-semibold hover:underline"
+                    >
+                      {customLeaveMode ? 'Use presets' : '+ Custom category'}
+                    </button>
+                  </div>
+                  {!customLeaveMode ? (
+                    <ThemedSelect
+                      value={leaveType}
+                      options={LEAVE_TYPES}
+                      onChange={setLeaveType}
+                      ariaLabel="Select leave category"
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={customLeaveType}
+                      onChange={(e) => setCustomLeaveType(e.target.value)}
+                      placeholder="Enter custom leave type"
+                      className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={leaveStartDate}
+                    onChange={(e) => setLeaveStartDate(e.target.value)}
+                    className="glass-input w-full rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="accent-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add Leave Entry</span>
+              </button>
+            </form>
+
+            {leaves.length === 0 ? (
+              <div className="neu-inset mt-4 rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                No employees on leave right now.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {leaves.map((lv) => (
+                  <li
+                    key={lv.id}
+                    className="glass-panel flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">{lv.employee}</p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="accent-pill rounded-full px-2 py-0.5 font-medium">
+                          {lv.days} {lv.days === 1 ? 'day' : 'days'}
+                        </span>
+                        <span className="rounded-full bg-slate-500/10 px-2 py-0.5 font-medium">
+                          {lv.type}
+                        </span>
+                        <span>From {lv.startDate}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteLeave(lv.id)}
+                      aria-label="Remove leave entry"
+                      className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* HR Notes */}
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <StickyNote className="accent-text h-4 w-4" />
+                <h2 className="text-sm font-semibold">HR Notes</h2>
+              </div>
+              <span className="accent-pill rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                {notes.length} {notes.length === 1 ? 'note' : 'notes'}
+              </span>
+            </div>
+
+            {noteError && (
+              <div className="mt-3 rounded-xl border border-rose-300 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+                {noteError}
+              </div>
+            )}
+
+            <form onSubmit={handleAddNote} className="mt-4 space-y-3" noValidate>
+              <input
+                type="text"
+                value={noteTitle}
+                onChange={(e) => setNoteTitle(e.target.value)}
+                placeholder="Note title (optional, e.g. Onboarding Reminder)"
+                className="glass-input w-full rounded-xl px-3.5 py-2 text-sm"
+              />
+              <textarea
+                rows={2}
+                value={noteBody}
+                onChange={(e) => setNoteBody(e.target.value)}
+                placeholder="Write a quick HR note or follow-up..."
+                className="glass-input w-full resize-none rounded-xl px-3.5 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                className="accent-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Save Note</span>
+              </button>
+            </form>
+
+            {notes.length === 0 ? (
+              <div className="neu-inset mt-4 rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                No notes saved yet.
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {notes.map((nt) => (
+                  <li
+                    key={nt.id}
+                    className="glass-panel flex items-start justify-between gap-3 rounded-2xl px-4 py-3"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-semibold">{nt.title}</p>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {nt.createdAt}
+                        </span>
+                      </div>
+                      <p className="mt-1 whitespace-pre-wrap text-xs text-slate-600 dark:text-slate-300">
+                        {nt.body}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteNote(nt.id)}
+                      aria-label="Delete note"
+                      className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default App;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent-primary: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.12);
+  --accent-glow: rgba(99, 102, 241, 0.25);
+  --accent-dark-text: #a5b4fc;
+
+  --lg-surface: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(248, 250, 252, 0.62) 55%,
+    rgba(255, 255, 255, 0.72) 100%
+  );
+  --lg-header: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(248, 250, 252, 0.72) 100%
+  );
+  --lg-inset: rgba(241, 245, 249, 0.72);
+  --lg-border: rgba(148, 163, 184, 0.28);
+  --lg-shadow:
+    0 12px 30px -12px rgba(15, 23, 42, 0.12),
+    0 2px 8px -2px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark {
+  --lg-surface: linear-gradient(
+    145deg,
+    rgba(30, 41, 59, 0.62) 0%,
+    rgba(15, 23, 42, 0.48) 55%,
+    rgba(30, 41, 59, 0.56) 100%
+  );
+  --lg-header: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.82) 0%,
+    rgba(15, 23, 42, 0.62) 100%
+  );
+  --lg-inset: rgba(2, 6, 23, 0.48);
+  --lg-border: rgba(255, 255, 255, 0.15);
+  --lg-shadow:
+    0 18px 38px -12px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 14%, var(--accent-soft), transparent 45%),
+    radial-gradient(circle at 86% 24%, rgba(100, 116, 139, 0.14), transparent 45%),
+    linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 50%, #e5e9f2 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark body {
+  background:
+    radial-gradient(circle at 12% 14%, var(--accent-soft), transparent 45%),
+    radial-gradient(circle at 86% 22%, rgba(30, 58, 138, 0.18), transparent 45%),
+    linear-gradient(135deg, #020617 0%, #0b1120 55%, #0f172a 100%);
+  background-attachment: fixed;
+}
+
+.glass-panel {
+  background: var(--lg-surface);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-shadow);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.glass-header {
+  background: var(--lg-header);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border-bottom: 1px solid var(--lg-border);
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+}
+
+.glass-input {
+  background: var(--lg-inset);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--lg-border);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.neu-inset {
+  background: var(--lg-inset);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--lg-border);
+  box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.07);
+}
+
+.accent-text {
+  color: var(--accent-primary);
+}
+
+.dark .accent-text {
+  color: var(--accent-dark-text);
+}
+
+.accent-pill {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.dark .accent-pill {
+  color: var(--accent-dark-text);
+}
+
+.accent-btn {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    0 10px 24px -8px var(--accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.accent-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px -8px var(--accent-glow);
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes auraPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes logoFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes flowShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-card-enter {
+  animation: cardEnter 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-aura-pulse {
+  animation: auraPulse 7s ease-in-out infinite;
+}
+
+.animate-logo-float {
+  animation: logoFloat 4s ease-in-out infinite;
+}
+
+.animate-flow-shimmer {
+  animation: flowShimmer 3.2s infinite;
+}
+
+.themed-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.themed-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.themed-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+.themed-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.6);
+}
