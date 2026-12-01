@@ -124,12 +124,13 @@ function formatINR(val) {
 
 function exportTransactionsCsv(transactions) {
   if (!transactions.length) return;
-  const headers = ['Date', 'Title', 'Category', 'Type', 'Amount (INR)'];
+  const headers = ['Date', 'Title', 'Merchant / Vendor', 'Category', 'Type', 'Amount (INR)'];
   const escapeCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
   const rows = transactions.map((tx) =>
     [
       tx.date || '',
       tx.title || '',
+      tx.vendor || '',
       tx.category || '',
       tx.type === 'income' ? 'Income' : 'Expense',
       roundMoney(tx.amount).toFixed(2),
@@ -438,13 +439,12 @@ export function App() {
   const [monthlyBudget, setMonthlyBudget] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  // Popup confirmation for adding received or adjusted/left income amount to Monthly Budget
-  // Shape: { mode: 'create' | 'edit', title: string, amount: number, wasAdjusted: boolean } | null
   const [budgetPrompt, setBudgetPrompt] = useState(null);
 
-  // Edit transaction state (supports editing received cash/income or expenses, plus quick return deduction)
+  // Edit transaction state
   const [editingTxId, setEditingTxId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
+  const [editVendor, setEditVendor] = useState('');
   const [editAmount, setEditAmount] = useState('');
   const [editReturnAmount, setEditReturnAmount] = useState('');
   const [editCategory, setEditCategory] = useState('');
@@ -495,12 +495,14 @@ export function App() {
   // Add transaction form state
   const [txType, setTxType] = useState('expense');
   const [title, setTitle] = useState('');
+  const [vendor, setVendor] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [customCatMode, setCustomCatMode] = useState(false);
   const [category, setCategory] = useState(EXPENSE_CATS[0]);
   const [customCategory, setCustomCategory] = useState('');
   const [formError, setFormError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const titleRef = useRef(null);
 
   const handleTxTypeChange = (nextType) => {
@@ -515,6 +517,7 @@ export function App() {
     e.preventDefault();
     setFormError('');
     const cleanTitle = title.trim();
+    const cleanVendor = vendor.trim();
     const numAmount = roundMoney(amount);
     const finalCategory = customCatMode ? customCategory.trim() : category;
 
@@ -534,6 +537,7 @@ export function App() {
     const newItem = {
       id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       title: cleanTitle,
+      vendor: cleanVendor,
       amount: numAmount,
       category: finalCategory,
       date,
@@ -542,6 +546,7 @@ export function App() {
 
     setTransactions((prev) => [newItem, ...prev]);
     setTitle('');
+    setVendor('');
     setAmount('');
     setCustomCategory('');
 
@@ -558,6 +563,7 @@ export function App() {
   const startEditingTx = (tx) => {
     setEditingTxId(tx.id);
     setEditTitle(tx.title);
+    setEditVendor(tx.vendor || '');
     setEditAmount(String(tx.amount));
     setEditReturnAmount('');
     setEditCategory(tx.category);
@@ -569,6 +575,7 @@ export function App() {
 
   const cancelEditingTx = () => {
     setEditingTxId(null);
+    setEditVendor('');
     setEditError('');
     setEditReturnAmount('');
     setEditAddLeftToBudget(false);
@@ -600,6 +607,7 @@ export function App() {
     e.preventDefault();
     setEditError('');
     const cleanTitle = editTitle.trim();
+    const cleanVendor = editVendor.trim();
     const finalAmt = roundMoney(editAmount);
     const cleanCat = editCategory.trim();
 
@@ -619,6 +627,7 @@ export function App() {
     const existingTx = transactions.find((item) => item.id === txId);
     const updatedFields = {
       title: cleanTitle,
+      vendor: cleanVendor,
       amount: finalAmt,
       category: cleanCat,
       date: editDate || existingTx?.date,
@@ -632,6 +641,7 @@ export function App() {
     const wasAdjusted = editWasAdjusted;
 
     setEditingTxId(null);
+    setEditVendor('');
     setEditReturnAmount('');
     setEditAddLeftToBudget(false);
     setEditWasAdjusted(false);
@@ -651,6 +661,11 @@ export function App() {
     }
   };
 
+  const handleDeleteTx = (txId) => {
+    setTransactions((prev) => prev.filter((item) => item.id !== txId));
+    if (editingTxId === txId) cancelEditingTx();
+  };
+
   const handleConfirmAddIncomeToBudget = () => {
     if (!budgetPrompt) return;
     setMonthlyBudget((prev) => roundMoney(prev + budgetPrompt.amount));
@@ -659,6 +674,15 @@ export function App() {
 
   const handleDeclineAddIncomeToBudget = () => {
     setBudgetPrompt(null);
+  };
+
+  const handleSaveBudget = (e) => {
+    e.preventDefault();
+    const parsed = roundMoney(draftBudget);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      setMonthlyBudget(parsed);
+    }
+    setEditingBudget(false);
   };
 
   const handleResetAll = () => {
@@ -679,7 +703,16 @@ export function App() {
     }
   };
 
-  // Net Balance = Monthly Budget - Total Expenses
+  const filteredTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return transactions;
+    return transactions.filter((tx) =>
+      [tx.title, tx.vendor, tx.category, tx.date]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q))
+    );
+  }, [transactions, searchQuery]);
+
   const totals = useMemo(() => {
     let incomePaise = 0;
     let expensePaise = 0;
@@ -906,7 +939,6 @@ export function App() {
 
   return (
     <div className="min-h-screen text-slate-900 dark:text-slate-100">
-      {/* Popup Modal: Add Received or Adjusted/Left Income Amount to Monthly Budget? */}
       {budgetPrompt && (
         <div
           role="dialog"
@@ -1067,7 +1099,6 @@ export function App() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         {/* Summary Cards */}
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {/* Net Balance = Monthly Budget - Total Expenses */}
           <div
             style={{
               background: 'linear-gradient(135deg, var(--accent-primary), #0f172a)',
@@ -1094,4 +1125,446 @@ export function App() {
 
           <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 text-[11px]
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <ArrowUpRight className="h-4 w-4 text-emerald-500" /> Total Income
+              </span>
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                Inflow
+              </span>
+            </div>
+            <p className="mt-4 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-[28px]">
+              {formatINR(totals.income)}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Recorded income entries
+            </p>
+          </div>
+
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <ArrowDownRight className="h-4 w-4 text-rose-500" /> Total Expenses
+              </span>
+              <span className="rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                Outflow
+              </span>
+            </div>
+            <p className="mt-4 text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400 sm:text-[28px]">
+              {formatINR(totals.expense)}
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              {transactions.filter((t) => t.type !== 'income').length} expense entries
+            </p>
+          </div>
+        </section>
+
+        {/* Monthly Budget Limit */}
+        <section className="glass-panel animate-card-enter rounded-2xl p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">Monthly Budget Limit</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                {monthlyBudget > 0
+                  ? `${totals.pct}% used · ${formatINR(totals.remaining)} remaining`
+                  : 'Set your monthly spending limit in INR'}
+              </p>
+            </div>
+
+            {!editingBudget ? (
+              <div className="flex items-center gap-2">
+                <span className="accent-text text-base font-bold tabular-nums">
+                  {formatINR(monthlyBudget)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftBudget(String(monthlyBudget || ''));
+                    setEditingBudget(true);
+                  }}
+                  className="glass-panel inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:-translate-y-0.5"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>Edit Limit</span>
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSaveBudget} className="flex items-center gap-2">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={draftBudget}
+                  onChange={(e) => setDraftBudget(e.target.value)}
+                  placeholder="Amount (₹)"
+                  className="glass-input w-36 rounded-xl px-3 py-1.5 text-xs"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="accent-btn rounded-xl px-3 py-1.5 text-xs font-semibold"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingBudget(false)}
+                  className="glass-panel rounded-xl px-3 py-1.5 text-xs font-medium"
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
+          </div>
+
+          <div className="neu-inset mt-4 h-3 w-full overflow-hidden rounded-full p-0.5">
+            <div
+              style={{
+                width: `${clampedBudget}%`,
+                backgroundColor: totals.pct > 100 ? '#e11d48' : 'var(--accent-primary)',
+              }}
+              className="h-full rounded-full transition-all duration-500"
+            />
+          </div>
+        </section>
+
+        {/* Add Transaction + Ledger */}
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Add Transaction</h2>
+              <div className="neu-inset grid grid-cols-2 rounded-xl p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => handleTxTypeChange('expense')}
+                  className={`rounded-lg px-3 py-1 font-semibold transition ${
+                    !isIncomeTab
+                      ? 'bg-white text-rose-600 shadow-sm dark:bg-slate-800 dark:text-rose-400'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  Expense
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTxTypeChange('income')}
+                  className={`rounded-lg px-3 py-1 font-semibold transition ${
+                    isIncomeTab
+                      ? 'bg-white text-emerald-600 shadow-sm dark:bg-slate-800 dark:text-emerald-400'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  Income
+                </button>
+              </div>
+            </div>
+
+            {formError && (
+              <div className="mt-3 rounded-xl border border-rose-300 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleAddTransaction} className="mt-4 space-y-3.5" noValidate>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Title
+                </label>
+                <input
+                  ref={titleRef}
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={isIncomeTab ? 'e.g. Monthly Salary' : 'e.g. Weekly Groceries'}
+                  className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Merchant / Vendor
+                </label>
+                <input
+                  type="text"
+                  value={vendor}
+                  onChange={(e) => setVendor(e.target.value)}
+                  placeholder={isIncomeTab ? 'e.g. Employer / Client Name' : 'e.g. BigBasket, Swiggy, Amazon'}
+                  className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="0.00"
+                    className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Date
+                  </label>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    Category
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCustomCatMode((m) => !m)}
+                    className="accent-text text-[11px] font-semibold hover:underline"
+                  >
+                    {customCatMode ? 'Use presets' : '+ Custom category'}
+                  </button>
+                </div>
+
+                {!customCatMode ? (
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  >
+                    {(isIncomeTab ? INCOME_CATS : EXPENSE_CATS).map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={customCategory}
+                    onChange={(e) => setCustomCategory(e.target.value)}
+                    placeholder="Enter custom category"
+                    className="glass-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  />
+                )}
+              </div>
+
+              <button
+                type="submit"
+                className="accent-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add {isIncomeTab ? 'Income' : 'Expense'}</span>
+              </button>
+            </form>
+          </div>
+
+          {/* Transaction History */}
+          <div className="glass-panel animate-card-enter rounded-2xl p-5 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">Transactions</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {filteredTransactions.length} of {transactions.length} entries
+                </p>
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title, vendor, category..."
+                className="glass-input w-full rounded-xl px-3 py-1.5 text-xs sm:w-56"
+              />
+            </div>
+
+            {filteredTransactions.length === 0 ? (
+              <div className="neu-inset mt-4 rounded-2xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                {transactions.length === 0
+                  ? 'No transactions yet. Add an expense or income on the left.'
+                  : 'No transactions match your search.'}
+              </div>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {filteredTransactions.map((tx) => {
+                  const isInc = tx.type === 'income';
+                  const isEditing = editingTxId === tx.id;
+
+                  if (isEditing) {
+                    return (
+                      <li key={tx.id} className="neu-inset rounded-2xl p-4">
+                        <form onSubmit={(e) => handleSaveEditedTx(e, tx.id)} className="space-y-3">
+                          {editError && (
+                            <p className="text-xs font-medium text-rose-500">{editError}</p>
+                          )}
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <input
+                              type="text"
+                              value={editTitle}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              placeholder="Title"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={editVendor}
+                              onChange={(e) => setEditVendor(e.target.value)}
+                              placeholder="Merchant / Vendor"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={editAmount}
+                              onChange={(e) => setEditAmount(e.target.value)}
+                              placeholder="Amount (₹)"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={editCategory}
+                              onChange={(e) => setEditCategory(e.target.value)}
+                              placeholder="Category"
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                            <input
+                              type="date"
+                              value={editDate}
+                              onChange={(e) => setEditDate(e.target.value)}
+                              className="glass-input rounded-xl px-3 py-1.5 text-xs"
+                            />
+                          </div>
+
+                          {isInc && (
+                            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/20 p-2.5 text-xs">
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                value={editReturnAmount}
+                                onChange={(e) => setEditReturnAmount(e.target.value)}
+                                placeholder="Return / deduct ₹"
+                                className="glass-input w-36 rounded-lg px-2.5 py-1 text-xs"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleApplyReturnDeduction}
+                                className="glass-panel rounded-lg px-2.5 py-1 text-xs font-semibold"
+                              >
+                                Deduct Return
+                              </button>
+                              <label className="ml-auto inline-flex items-center gap-1.5 text-[11px]">
+                                <input
+                                  type="checkbox"
+                                  checked={editAddLeftToBudget}
+                                  onChange={(e) => setEditAddLeftToBudget(e.target.checked)}
+                                />
+                                Add left amount to budget
+                              </label>
+                            </div>
+                          )}
+
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={cancelEditingTx}
+                              className="glass-panel rounded-xl px-3 py-1.5 text-xs font-medium"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="accent-btn rounded-xl px-3 py-1.5 text-xs font-semibold"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </form>
+                      </li>
+                    );
+                  }
+
+                  return (
+                    <li
+                      key={tx.id}
+                      className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 transition hover:-translate-y-0.5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                            isInc
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-rose-500/15 text-rose-500'
+                          }`}
+                        >
+                          {isInc ? (
+                            <ArrowUpRight className="h-4 w-4" />
+                          ) : (
+                            <ArrowDownRight className="h-4 w-4" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold">{tx.title}</p>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            {tx.vendor && (
+                              <span className="accent-pill rounded-full px-2 py-0.5 font-medium">
+                                {tx.vendor}
+                              </span>
+                            )}
+                            <span className="rounded-full bg-slate-500/10 px-2 py-0.5 font-medium">
+                              {tx.category}
+                            </span>
+                            <span>{tx.date}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-sm font-bold tabular-nums ${
+                            isInc
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {isInc ? '+' : '-'}
+                          {formatINR(tx.amount)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => startEditingTx(tx)}
+                          aria-label="Edit transaction"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTx(tx.id)}
+                          aria-label="Delete transaction"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-rose-500/10 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default App;
